@@ -88,23 +88,123 @@ function getDefaultSettings() {
   };
 }
 
-function getMinimalSceneDocument() {
+function getMinimalSceneDocument(ratio: '16:9' | '9:16' | '1:1' | '4:5' = '16:9', duration: number = 10000, fps: number = 30) {
+  // Calculate canvas dimensions based on ratio
+  let width = 1920;
+  let height = 1080;
+  
+  if (ratio === '9:16') {
+    width = 1080;
+    height = 1920;
+  } else if (ratio === '1:1') {
+    width = 1080;
+    height = 1080;
+  } else if (ratio === '4:5') {
+    width = 1080;
+    height = 1350;
+  }
+  
   return {
     schemaVersion: 1,
     id: crypto.randomUUID(),
     projectId: crypto.randomUUID(),
-    canvas: { width: 1920, height: 1080, aspectRatio: '16:9' },
-    fps: 30,
-    duration: 10000,
+    canvas: { width, height, aspectRatio: ratio },
+    fps,
+    duration,
     candles: [],
     drawings: [],
     annotations: [],
     cameraKeyframes: [],
     timelineTracks: [],
-    exportSettings: { format: 'mp4' as const, quality: 'high' as const, fps: 30, aspectRatio: '16:9' },
+    exportSettings: { format: 'mp4' as const, quality: 'high' as const, fps, aspectRatio: ratio },
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   };
+}
+
+/**
+ * Generate EUR/USD annotations matching the screenshot:
+ * - Buy-side Liquidity (BSL) line (dashed, top)
+ * - MSS (Market Structure Shift) line (dashed, middle)
+ * - Liquidity Sweep arrow and label
+ * - Short Position zone (red rectangle)
+ * - FVG (Fair Value Gap) box
+ */
+function generateEURUSDAnnotations() {
+  const drawings = [
+    // Buy-side Liquidity (BSL) - horizontal dashed line at top
+    {
+      id: crypto.randomUUID(),
+      type: 'hline' as const,
+      x: 0,
+      y: 100,
+      width: 1080,
+      height: 2,
+      color: '#10B981', // green/cyan
+      borderWidth: 2,
+      opacity: 0.8,
+      rotation: 0,
+      content: 'Buy-side Liquidity (BSL)',
+    },
+    // MSS (Market Structure Shift) - horizontal dashed line in middle
+    {
+      id: crypto.randomUUID(),
+      type: 'hline' as const,
+      x: 0,
+      y: 850,
+      width: 1080,
+      height: 2,
+      color: '#10B981', // green/cyan
+      borderWidth: 2,
+      opacity: 0.8,
+      rotation: 0,
+      content: 'MSS (Market Structure Shift)',
+    },
+    // Short Position zone - red rectangle
+    {
+      id: crypto.randomUUID(),
+      type: 'rectangle' as const,
+      x: 400,
+      y: 650,
+      width: 500,
+      height: 200,
+      color: '#EF4444', // red
+      borderWidth: 1,
+      opacity: 0.2,
+      rotation: 0,
+      content: 'Short Position',
+    },
+    // Liquidity Sweep arrow - diagonal line pointing down
+    {
+      id: crypto.randomUUID(),
+      type: 'arrow' as const,
+      x: 150,
+      y: 300,
+      width: 200,
+      height: 250,
+      color: '#F472B6', // pink
+      borderWidth: 3,
+      opacity: 0.9,
+      rotation: 45,
+      content: 'Liquidity Sweep',
+    },
+    // FVG (Fair Value Gap) box - small pink box
+    {
+      id: crypto.randomUUID(),
+      type: 'rectangle' as const,
+      x: 650,
+      y: 760,
+      width: 180,
+      height: 80,
+      color: '#F472B6', // pink
+      borderWidth: 2,
+      opacity: 0.3,
+      rotation: 0,
+      content: 'FVG (Fair Value Gap)',
+    },
+  ];
+
+  return { drawings, annotations: [] };
 }
 
 /**
@@ -234,18 +334,29 @@ async function seed() {
       if (existingProject) {
         logger.info(`  Project already exists: ${project.title}`);
         
-        // Special handling for EUR/USD: seed with candles if never edited
+        // Special handling for EUR/USD: seed with candles and annotations if never edited
         if (project.title === 'EUR/USD Liquidity Sweep & MSS Breakdown' && 
-            (existingProject.scene as any).candles.length === 0 && 
-            existingProject.version === 0) {
-          logger.info(`  🔄 Seeding EUR/USD project with 18 candles and 5 tracks...`);
+            existingProject.version === 0 &&
+            (existingProject.scene as any).candles.length === 0) {
+          logger.info(`  🔄 Seeding EUR/USD project: 1080x1920 (9:16), 18 candles, 5 drawings...`);
           
-          const candlesBefore = (existingProject.scene as any).candles.length;
+          const { drawings, annotations } = generateEURUSDAnnotations();
           
-          // Create scene with 18 EUR/USD candles
+          // Create scene with correct dimensions, 18 EUR/USD candles, and annotations
           const updatedScene = {
             ...(existingProject.scene as any),
+            canvas: { width: 1080, height: 1920, aspectRatio: '9:16' as const },
+            fps: 30,
+            duration: 12000, // 12 seconds
             candles: generateEURUSDCandles(),
+            drawings,
+            annotations,
+            exportSettings: { 
+              format: 'mp4' as const, 
+              quality: 'high' as const, 
+              fps: 30, 
+              aspectRatio: '9:16' as const 
+            },
             timelineTracks: [
               { id: crypto.randomUUID(), objectId: crypto.randomUUID(), objectName: 'Audio', clips: [], locked: false, visible: true },
               { id: crypto.randomUUID(), objectId: crypto.randomUUID(), objectName: 'Annotations', clips: [], locked: false, visible: true },
@@ -255,21 +366,23 @@ async function seed() {
             ],
           };
 
-          // Update project with seeded data
+          // Update project with seeded data (don't increment version - still considered unseeded)
           await db
             .update(schema.projects)
             .set({
               scene: updatedScene,
-              version: 1, // Increment version since we edited it
+              ratio: '9:16',
+              duration: 12000,
+              version: 0, // Keep version 0 since this is initial seed data
             })
             .where(eq(schema.projects.id, existingProject.id));
 
-          logger.success(`  ✅ EUR/USD seeded: ${candlesBefore} → ${updatedScene.candles.length} candles, 5 tracks added`);
+          logger.success(`  ✅ EUR/USD seeded: 1080x1920, 18 candles, 5 drawings, 5 tracks`);
         }
         continue;
       }
 
-      const sceneDocument = getMinimalSceneDocument();
+      const sceneDocument = getMinimalSceneDocument(project.ratio, project.duration, project.fps);
       await db
         .insert(schema.projects)
         .values({
@@ -304,7 +417,7 @@ async function seed() {
         continue;
       }
 
-      const sceneDocument = getMinimalSceneDocument();
+      const sceneDocument = getMinimalSceneDocument(template.ratio, template.duration, template.fps);
       await db
         .insert(schema.templates)
         .values({

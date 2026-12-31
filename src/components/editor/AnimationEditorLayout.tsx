@@ -295,9 +295,11 @@ export function AnimationEditorLayout({ rightSlot }: { rightSlot?: React.ReactNo
   useEffect(() => {
     if (!isPlaying || !currentProject) return;
 
+    const durationSeconds = currentProject.settings.duration / 1000; // Convert ms to seconds
+
     const interval = setInterval(() => {
       const nextTime = currentTime + 1 / (currentProject.settings.fps || 30);
-      if (nextTime >= currentProject.settings.duration) {
+      if (nextTime >= durationSeconds) {
         pause();
         seek(0);
       } else {
@@ -316,6 +318,9 @@ export function AnimationEditorLayout({ rightSlot }: { rightSlot?: React.ReactNo
 
   const canUndo = historyIndex > 0;
   const canRedo = historyIndex < history.length - 1;
+
+  // Convert duration from milliseconds to seconds for display
+  const durationSeconds = (currentProject?.settings.duration || 0) / 1000;
 
   return (
     <>
@@ -360,7 +365,7 @@ export function AnimationEditorLayout({ rightSlot }: { rightSlot?: React.ReactNo
             <div className="ae-projectbar-timecode">
               <span className="ae-projectbar-timecode-current">{formatTimecode(currentTime)}</span>
               <span className="ae-projectbar-timecode-sep">/</span>
-              <span className="ae-projectbar-timecode-total">{formatTimecode(currentProject?.settings.duration || 0)}</span>
+              <span className="ae-projectbar-timecode-total">{formatTimecode(durationSeconds)}</span>
             </div>
             <span className="ae-projectbar-fps">FPS: {currentProject?.settings.fps || 30}</span>
           </div>
