@@ -1,12 +1,13 @@
 'use client';
 
 import React, { useState } from 'react';
-import { TopBar } from './TopBar';
+import { TopNav } from './TopNav';
 import { ToolSidebar } from './ToolSidebar';
 import { CanvasStage } from './CanvasStage';
 import { PropertiesPanel } from './PropertiesPanel';
 import { Timeline } from './Timeline';
 import { CandlestickBuilderView } from '../views/CandlestickBuilderView';
+import { useRouter } from 'next/navigation';
 
 const css = `
   .ae-layout {
@@ -46,10 +47,37 @@ const css = `
 export function AnimationEditorLayout({ hideTopBar, rightSlot }: { hideTopBar?: boolean; rightSlot?: React.ReactNode }) {
   const [activeTool, setActiveTool] = useState('select');
   const [showCandleBuilder, setShowCandleBuilder] = useState(false);
+  const router = useRouter();
 
   const handleToolChange = (tool: string) => {
     setActiveTool(tool);
     if (tool === 'candle' || tool === 'group') setShowCandleBuilder(true);
+  };
+
+  const handleTabChange = (tab: string) => {
+    switch (tab) {
+      case 'Dashboard':
+        router.push('/dashboard');
+        break;
+      case 'Animation Editor':
+        router.push('/editor');
+        break;
+      case 'Templates':
+        router.push('/templates');
+        break;
+      case 'Export Studio':
+        router.push('/export');
+        break;
+      case 'Media Library':
+        router.push('/media');
+        break;
+      case 'Pattern Builder':
+        router.push('/patterns');
+        break;
+      case 'AI Studio':
+        router.push('/ai-studio');
+        break;
+    }
   };
 
   return (
@@ -58,7 +86,7 @@ export function AnimationEditorLayout({ hideTopBar, rightSlot }: { hideTopBar?: 
       <div className="ae-layout">
         {!hideTopBar && (
           <div className="ae-topbar">
-            <TopBar rightSlot={rightSlot} />
+            <TopNav activeTab="Animation Editor" onTabChange={handleTabChange} onSettingsClick={() => router.push('/settings')} />
           </div>
         )}
 

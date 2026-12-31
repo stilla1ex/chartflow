@@ -200,5 +200,184 @@ describe('Scene Round-Trip Conversion - Strict Equality', () => {
     expect(restoredScene.cameraKeyframes).toHaveLength(0);
     expect(restoredScene.timelineTracks).toHaveLength(0);
   });
+
+  it('should handle 5 tracks with all data types (audio, annotations, drawings, candles, camera) with round-trip deep equality', () => {
+    // Create a scene with 5 tracks, each containing different data types
+    const originalScene: SceneDocumentType = {
+      schemaVersion: 1,
+      id: '550e8400-e29b-41d4-a716-446655440005',
+      projectId: 'project-five-tracks',
+      canvas: {
+        width: 1920,
+        height: 1080,
+        aspectRatio: '16:9',
+      },
+      fps: 30,
+      duration: 60000,
+      candles: [
+        { id: 'c1', open: 100, high: 110, low: 95, close: 105, start: 1000, duration: 5000, colors: { wick: '#888', body: '#000' } },
+        { id: 'c2', open: 105, high: 115, low: 100, close: 112, start: 6000, duration: 5000, colors: { wick: '#888', body: '#000' } },
+      ],
+      drawings: [
+        {
+          id: 'd1',
+          type: 'trendline',
+          x: 10,
+          y: 20,
+          width: 100,
+          height: 150,
+          color: '#FF5733',
+          borderWidth: 2,
+          opacity: 0.9,
+          rotation: 0,
+          content: undefined,
+        },
+        {
+          id: 'd2',
+          type: 'rectangle',
+          x: 50,
+          y: 100,
+          width: 200,
+          height: 300,
+          color: '#33FF57',
+          borderWidth: 1,
+          opacity: 0.5,
+          rotation: 15,
+          content: 'Label',
+        },
+      ],
+      annotations: [
+        {
+          id: 'a1',
+          type: 'fvg',
+          startCandleIndex: 0,
+          endCandleIndex: 1,
+          highPrice: 110,
+          lowPrice: 100,
+          color: '#FF00FF',
+          label: 'FVG Zone',
+          direction: 'bullish',
+        },
+        {
+          id: 'a2',
+          type: 'orderblock',
+          startCandleIndex: 1,
+          endCandleIndex: 2,
+          highPrice: 115,
+          lowPrice: 105,
+          color: '#00FFFF',
+          label: 'Order Block',
+          direction: 'bearish',
+        },
+      ],
+      cameraKeyframes: [
+        { time: 0, zoom: 1, x: 0, y: 0, easing: 'linear' },
+        { time: 10000, zoom: 1.5, x: 50, y: 100, easing: 'easeInOut' },
+        { time: 30000, zoom: 2, x: 100, y: 200, easing: 'easeOut' },
+      ],
+      timelineTracks: [
+        { id: 'track-audio', objectId: 'obj-audio', objectName: 'Audio', clips: [], locked: false, visible: true },
+        { id: 'track-annot', objectId: 'obj-annot', objectName: 'Annotations', clips: [], locked: false, visible: true },
+        { id: 'track-draw', objectId: 'obj-draw', objectName: 'Drawings', clips: [], locked: false, visible: true },
+        { id: 'track-candles', objectId: 'obj-candles', objectName: 'Candles', clips: [], locked: false, visible: true },
+        { id: 'track-camera', objectId: 'obj-camera', objectName: 'Camera', clips: [], locked: false, visible: true },
+      ],
+      exportSettings: {
+        format: 'mp4',
+        quality: 'high',
+        fps: 30,
+        bitrate: 8000,
+        aspectRatio: '16:9',
+      },
+      createdAt: '2024-01-01T00:00:00Z',
+      updatedAt: '2024-01-01T00:00:00Z',
+    };
+
+    const mockProjectData: ProjectData = {
+      id: 'project-five-tracks',
+      workspaceId: 'ws-five',
+      title: 'Five Tracks Project',
+      ratio: '16:9',
+      duration: 60000,
+      fps: 30,
+      tags: ['multi-track'],
+      version: 1,
+      createdAt: '2024-01-01T00:00:00Z',
+      updatedAt: '2024-01-01T00:00:00Z',
+      scene: originalScene,
+      deletedAt: null,
+    };
+
+    // First conversion: scene → project
+    const project = sceneToProject(originalScene, mockProjectData);
+
+    // Verify project structure
+    expect(project.tracks).toHaveLength(5);
+
+    // Second conversion: project → scene
+    const restoredScene = projectToScene(project, 'project-five-tracks', originalScene.id);
+
+    // STRICT: No duplication, no reordering
+    expect(restoredScene.candles).toHaveLength(2);
+    expect(restoredScene.drawings).toHaveLength(2);
+    expect(restoredScene.annotations).toHaveLength(2);
+    expect(restoredScene.cameraKeyframes).toHaveLength(3);
+    expect(restoredScene.timelineTracks).toHaveLength(5);
+
+    // Verify candles preserved
+    expect(restoredScene.candles[0].id).toBe('c1');
+    expect(restoredScene.candles[0].open).toBe(100);
+    expect(restoredScene.candles[0].close).toBe(105);
+    expect(restoredScene.candles[1].id).toBe('c2');
+    expect(restoredScene.candles[1].open).toBe(105);
+    expect(restoredScene.candles[1].close).toBe(112);
+
+    // Verify drawings preserved (including mixed borderWidth values)
+    expect(restoredScene.drawings[0].id).toBe('d1');
+    expect(restoredScene.drawings[0].borderWidth).toBe(2);
+    expect(restoredScene.drawings[0].opacity).toBe(0.9);
+    expect(restoredScene.drawings[1].id).toBe('d2');
+    expect(restoredScene.drawings[1].borderWidth).toBe(1);
+    expect(restoredScene.drawings[1].content).toBe('Label');
+
+    // Verify annotations preserved
+    expect(restoredScene.annotations[0].id).toBe('a1');
+    expect(restoredScene.annotations[0].type).toBe('fvg');
+    expect(restoredScene.annotations[0].direction).toBe('bullish');
+    expect(restoredScene.annotations[1].id).toBe('a2');
+    expect(restoredScene.annotations[1].type).toBe('orderblock'); // Scene format uses 'orderblock'
+    expect(restoredScene.annotations[1].direction).toBe('bearish');
+
+    // Verify camera keyframes preserved
+    expect(restoredScene.cameraKeyframes[0].zoom).toBe(1);
+    expect(restoredScene.cameraKeyframes[1].zoom).toBe(1.5);
+    expect(restoredScene.cameraKeyframes[2].zoom).toBe(2);
+    expect(restoredScene.cameraKeyframes[1].easing).toBe('easeInOut'); // Scene format uses easeInOut
+
+    // Verify timeline tracks preserved (exactly 5, not duplicated)
+    expect(restoredScene.timelineTracks.map(t => t.id)).toEqual([
+      'track-audio',
+      'track-annot',
+      'track-draw',
+      'track-candles',
+      'track-camera',
+    ]);
+
+    // Third conversion: scene → project → scene to verify stability
+    const project2 = sceneToProject(restoredScene, mockProjectData);
+    const restoredScene2 = projectToScene(project2, 'project-five-tracks', originalScene.id);
+
+    // After two round trips, counts should still be identical
+    expect(restoredScene2.candles).toHaveLength(2);
+    expect(restoredScene2.drawings).toHaveLength(2);
+    expect(restoredScene2.annotations).toHaveLength(2);
+    expect(restoredScene2.cameraKeyframes).toHaveLength(3);
+    expect(restoredScene2.timelineTracks).toHaveLength(5);
+
+    // Verify data integrity after second round trip
+    expect(restoredScene2.candles[0].id).toBe('c1');
+    expect(restoredScene2.drawings[0].id).toBe('d1');
+    expect(restoredScene2.annotations[0].id).toBe('a1');
+  });
 });
 

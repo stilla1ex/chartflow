@@ -5,8 +5,24 @@ import { type Project } from '@/src/types/chart';
 /**
  * Convert from API SceneDocumentType to store Project format.
  * Used when loading a project from the API.
+ * 
+ * Data distribution strategy:
+ * - Candles attach to first track (or dedicated candles track)
+ * - Drawings attach to first track (or dedicated drawings track)
+ * - Annotations attach to first track (or dedicated annotations track)
+ * - Camera keyframes attach to first track (or dedicated camera track)
+ * 
+ * This avoids duplication by assigning each global data type to a specific track.
  */
 export function sceneToProject(scene: SceneDocumentType, projectData: ProjectData): Project {
+  // Helper: find track index by type hint in name
+  const findTrackByName = (keyword: string): number => {
+    const idx = scene.timelineTracks.findIndex(t => 
+      t.objectName.toLowerCase().includes(keyword.toLowerCase())
+    );
+    return idx >= 0 ? idx : 0; // Default to first track
+  };
+
   return {
     id: projectData.id,
     name: projectData.title,
@@ -22,8 +38,8 @@ export function sceneToProject(scene: SceneDocumentType, projectData: ProjectDat
       exportQuality: scene.exportSettings.quality as 'low' | 'medium' | 'high' | '4k',
       exportBitrate: scene.exportSettings.bitrate || 8000,
     },
-    // Convert each scene timeline track with all data types attached
-    tracks: scene.timelineTracks.map((t) => {
+    // Convert each scene timeline track with selective data attachment
+    tracks: scene.timelineTracks.map((t, trackIndex) => {
       const track: any = {
         id: t.id,
         name: t.objectName,
@@ -32,8 +48,14 @@ export function sceneToProject(scene: SceneDocumentType, projectData: ProjectDat
         locked: t.locked,
       };
 
-      // Attach candles if present
-      if (scene.candles.length > 0) {
+      // Determine track index where each data type lives
+      const candleTrackIdx = findTrackByName('candle');
+      const drawingTrackIdx = findTrackByName('drawing');
+      const annotationTrackIdx = findTrackByName('annotation');
+      const cameraTrackIdx = findTrackByName('camera');
+
+      // Attach candles ONLY to the candles track
+      if (trackIndex === candleTrackIdx && scene.candles.length > 0) {
         track.candles = scene.candles.map(c => ({
           id: c.id,
           timestamp: c.start,
@@ -49,8 +71,8 @@ export function sceneToProject(scene: SceneDocumentType, projectData: ProjectDat
         }));
       }
 
-      // Attach drawings if present
-      if (scene.drawings.length > 0) {
+      // Attach drawings ONLY to the drawings track
+      if (trackIndex === drawingTrackIdx && scene.drawings.length > 0) {
         track.drawings = scene.drawings.map(d => ({
           id: d.id,
           type: (d.type === 'hline' ? 'horizontal-line' : d.type === 'vline' ? 'vertical-line' : d.type === 'fib' ? 'fibonacci' : d.type) as 'trendline' | 'horizontal-line' | 'vertical-line' | 'rectangle' | 'arrow' | 'path' | 'text' | 'fibonacci',
@@ -67,26 +89,26 @@ export function sceneToProject(scene: SceneDocumentType, projectData: ProjectDat
         }));
       }
 
-      // Attach annotations if present
-      if (scene.annotations.length > 0) {
+      // Attach annotations ONLY to the annotations track
+      if (trackIndex === annotationTrackIdx && scene.annotations.length > 0) {
         track.annotations = scene.annotations.map(a => ({
           id: a.id,
           type: (a.type === 'orderblock' ? 'order-block' : a.type === 'liquidity' ? 'liquidity-sweep' : a.type) as 'fvg' | 'order-block' | 'mss' | 'liquidity-sweep' | 'bos' | 'structure',
           candleIndices: [a.startCandleIndex, a.endCandleIndex] as [number, number],
           timeRange: [a.lowPrice, a.highPrice] as [number, number],
           color: a.color,
-          opacity: 0.3,
+          opacity: 0.3, // Default opacity for annotations
           lineWidth: 1,
           label: a.label || '',
           direction: a.direction as 'bullish' | 'bearish' | undefined,
         }));
       }
 
-      // Attach camera keyframes if present
-      if (scene.cameraKeyframes.length > 0) {
+      // Attach camera keyframes ONLY to the camera track
+      if (trackIndex === cameraTrackIdx && scene.cameraKeyframes.length > 0) {
         track.cameraKeyframes = scene.cameraKeyframes.map(k => ({
-          id: `keyframe-${k.time}`,
-          time: k.time / 1000,
+          id: k.time !== undefined ? `keyframe-${k.time}` : crypto.randomUUID(),
+          time: (k.time || 0) / 1000, // Convert ms to seconds
           x: k.x,
           y: k.y,
           zoom: k.zoom,
@@ -130,33 +152,59 @@ export function projectToScene(project: Project, projectId: string, sceneId: str
     drawings: project.tracks
       .flatMap((t) => (t.drawings ? t.drawings : []))
       .filter(d => d)
-      .map((d) => ({
-        id: d.id,
-        type: (d.type === 'horizontal-line' ? 'hline' : d.type === 'vertical-line' ? 'vline' : d.type === 'fibonacci' ? 'fib' : d.type) as 'trendline' | 'hline' | 'vline' | 'rectangle' | 'arrow' | 'circle' | 'path' | 'text' | 'fib' | 'wave',
-        x: d.points?.[0]?.x ?? 0,
-        y: d.points?.[0]?.y ?? 0,
-        width: (d.points?.reduce((max, p) => Math.max(max, p.x), 0) ?? 0) - (d.points?.reduce((min, p) => Math.min(min, p.x), 0) ?? 0),
-        height: (d.points?.reduce((max, p) => Math.max(max, p.y), 0) ?? 0) - (d.points?.reduce((min, p) => Math.min(min, p.y), 0) ?? 0),
-        color: d.color || '#000000',
-        borderWidth: d.lineWidth !== undefined ? d.lineWidth : 1,
-        opacity: d.opacity !== undefined ? d.opacity : 1,
-        rotation: 0,
-        content: d.text,
-      })),
+      .map((d) => {
+        // Convert from project format back to scene format
+        let sceneType: 'trendline' | 'hline' | 'vline' | 'rectangle' | 'arrow' | 'circle' | 'path' | 'text' | 'fib' | 'wave';
+        if (d.type === 'horizontal-line') {
+          sceneType = 'hline';
+        } else if (d.type === 'vertical-line') {
+          sceneType = 'vline';
+        } else if (d.type === 'fibonacci') {
+          sceneType = 'fib';
+        } else {
+          sceneType = d.type as any;
+        }
+        
+        return {
+          id: d.id,
+          type: sceneType,
+          x: d.points?.[0]?.x ?? 0,
+          y: d.points?.[0]?.y ?? 0,
+          width: (d.points?.reduce((max, p) => Math.max(max, p.x), 0) ?? 0) - (d.points?.reduce((min, p) => Math.min(min, p.x), 0) ?? 0),
+          height: (d.points?.reduce((max, p) => Math.max(max, p.y), 0) ?? 0) - (d.points?.reduce((min, p) => Math.min(min, p.y), 0) ?? 0),
+          color: d.color || '#000000',
+          borderWidth: d.lineWidth !== undefined ? d.lineWidth : 1,
+          opacity: d.opacity !== undefined ? d.opacity : 1,
+          rotation: 0,
+          content: d.text,
+        };
+      }),
     annotations: project.tracks
       .flatMap((t) => (t.annotations ? t.annotations : []))
       .filter(a => a)
-      .map((a) => ({
-        id: a.id,
-        type: (a.type === 'order-block' ? 'orderblock' : a.type === 'liquidity-sweep' ? 'liquidity' : a.type) as 'fvg' | 'orderblock' | 'liquidity' | 'bos' | 'mss' | 'structure',
-        startCandleIndex: a.candleIndices?.[0] ?? 0,
-        endCandleIndex: a.candleIndices?.[1] ?? 0,
-        highPrice: a.timeRange?.[1] ? Math.max(a.timeRange[0], a.timeRange[1]) : 100,
-        lowPrice: a.timeRange?.[0] ? Math.min(a.timeRange[0], a.timeRange[1]) : 50,
-        color: a.color || '#000000',
-        label: a.label,
-        direction: a.direction as 'bullish' | 'bearish' | undefined,
-      })),
+      .map((a) => {
+        // Convert from project format back to scene format
+        let sceneType: 'fvg' | 'orderblock' | 'liquidity' | 'bos' | 'mss' | 'structure';
+        if (a.type === 'order-block') {
+          sceneType = 'orderblock';
+        } else if (a.type === 'liquidity-sweep') {
+          sceneType = 'liquidity';
+        } else {
+          sceneType = a.type as any;
+        }
+        
+        return {
+          id: a.id,
+          type: sceneType,
+          startCandleIndex: a.candleIndices?.[0] ?? 0,
+          endCandleIndex: a.candleIndices?.[1] ?? 0,
+          highPrice: a.timeRange?.[1] ? Math.max(a.timeRange[0], a.timeRange[1]) : 100,
+          lowPrice: a.timeRange?.[0] ? Math.min(a.timeRange[0], a.timeRange[1]) : 50,
+          color: a.color || '#000000',
+          label: a.label,
+          direction: a.direction as 'bullish' | 'bearish' | undefined,
+        };
+      }),
     cameraKeyframes: project.tracks
       .flatMap((t) => (t.cameraKeyframes ? t.cameraKeyframes : []))
       .filter(k => k)
