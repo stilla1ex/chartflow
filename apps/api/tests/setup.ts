@@ -21,6 +21,15 @@ try {
 const TEST_DB_NAME = 'chartflow_test';
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL || `postgresql://postgres:chartflow_dev@localhost:5432/${TEST_DB_NAME}`;
 
+// Safety check: refuse to run tests unless database name ends with _test
+if (!TEST_DATABASE_URL.includes('_test')) {
+  throw new Error(
+    `❌ SAFETY CHECK FAILED: Test database must end with "_test". ` +
+    `Got: ${TEST_DATABASE_URL}. ` +
+    `This prevents accidentally running tests against the production database.`
+  );
+}
+
 let testPool: Pool | null = null;
 
 export async function getTestDb(): Promise<Pool> {
@@ -46,10 +55,12 @@ export async function resetTestDb() {
   const pool = await getTestDb();
 
   try {
-    // Drop schema completely to reset state
+    // Drop schema completely to reset state - force cascade
     await pool.query(`
-      DROP SCHEMA public CASCADE;
+      DROP SCHEMA IF EXISTS public CASCADE;
       CREATE SCHEMA public;
+      GRANT ALL ON SCHEMA public TO postgres;
+      GRANT ALL ON SCHEMA public TO public;
     `);
   } catch (error: any) {
     if (!error.message.includes('does not exist')) {

@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'url';
 import { dirname, resolve } from 'path';
+import { fileURLToPath } from 'url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -8,13 +9,13 @@ const envPath = resolve(__dirname, '../../../.env.local');
 try {
   const { config: loadEnv } = await import('dotenv');
   loadEnv({ path: envPath });
-} catch (e) {
+} catch {
   // dotenv might not be installed yet
 }
 
 import { initDb, closeDb, getDb, schema } from '../db/client';
 import { logger } from '../utils/logger';
-import { eq, and, isNull } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 
 // Mock projects from dashboard (6 projects) - EXACT SPECIFICATIONS
 const mockProjects = [

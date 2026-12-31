@@ -9,12 +9,12 @@ const envPath = resolve(__dirname, '../../../.env.local');
 try {
   const { config: loadEnv } = await import('dotenv');
   loadEnv({ path: envPath });
-} catch (e) {
+} catch {
   // dotenv might not be installed yet
 }
 
 import { config } from './config';
-import { initDb, closeDb } from './db/client';
+import { initDb, closeDb, getDb } from './db/client';
 import { logger } from './utils/logger';
 import { createApp } from './appFactory';
 
@@ -29,8 +29,9 @@ async function main() {
     process.exit(1);
   }
   
-  // Create Fastify app
-  const app = await createApp();
+  // Create Fastify app with the initialized database
+  const db = getDb();
+  const app = await createApp(db);
   
   // Start server
   try {

@@ -8,20 +8,19 @@ import { runMigrations } from './migrations';
 let pool: Pool;
 let db: NodePgDatabase<typeof schema>;
 
-export function getDb() {
+export function getDb(): NodePgDatabase<typeof schema> {
   if (!db) {
     throw new Error('Database not initialized. Call initDb() first.');
   }
   return db;
 }
 
+// Helper to get db from request (for use in routes)
 export function getDbFromRequest(request: any): NodePgDatabase<typeof schema> {
-  // If running in test mode with a decorated db, use that
-  if (request.db) {
-    return request.db;
+  if (!request.db) {
+    throw new Error('Database not available on request. appFactory should have set it via onRequest hook.');
   }
-  // Otherwise use the global db
-  return getDb();
+  return request.db;
 }
 
 export async function initDb() {

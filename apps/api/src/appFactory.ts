@@ -1,8 +1,7 @@
 import Fastify, { FastifyInstance, FastifyRequest } from 'fastify';
 import cors from '@fastify/cors';
 import cookie from '@fastify/cookie';
-import { Pool } from 'pg';
-import { drizzle } from 'drizzle-orm/node-postgres';
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import * as schema from './db/schema';
 import { setupAuthRoutes } from './routes/auth';
 import { setupHealthRoutes } from './routes/health';
@@ -12,36 +11,33 @@ import { setupPatternRoutes } from './routes/patterns';
 import { setupSettingsRoutes } from './routes/settings';
 import { logger } from './utils/logger';
 import { config } from './config';
-import { getDb } from './db/client';
+
+// Extend FastifyRequest to include db
+declare module 'fastify' {
+  interface FastifyRequest {
+    db: NodePgDatabase<typeof schema>;
+  }
+}
 
 /**
  * Create a Fastify app with all routes configured.
  * This factory is used by both server.ts and tests.
  * 
- * @param pool - Database pool to use. If not provided, uses the app's global db.
+ * @param db - Database instance to use for all routes
  * @returns Configured Fastify instance
  */
-export async function createApp(pool?: Pool): Promise<FastifyInstance> {
+export async function createApp(db: NodePgDatabase<typeof schema>): Promise<FastifyInstance> {
   // Create Fastify instance
   const app = Fastify({
     logger: false, // We use custom logging
   });
 
-  // If a pool is provided (for tests), inject it into the route handlers
-  if (pool) {
-    const testDb = drizzle(pool, { schema }) as any;
-    app.decorate('db', testDb);
-    app.decorate('pool', pool);
-  }
-
-  // Add a hook that provides db to all requests
+  // Decorate request with database instance
   app.decorateRequest('db', null);
+  
+  // Hook to set db on each request
   app.addHook('onRequest', async (request: FastifyRequest) => {
-    if (app.db) {
-      (request as any).db = app.db;
-    } else {
-      (request as any).db = getDb();
-    }
+    request.db = db;
   });
 
   // Register CORS
@@ -83,7 +79,7 @@ export async function createApp(pool?: Pool): Promise<FastifyInstance> {
     }
 
     // Log server errors
-    logger.error(`[${request.id}] Server error`, error, {
+    logger.error(`[${request.id}] Server error`, error as Error, {
       path: request.url,
       method: request.method,
     });

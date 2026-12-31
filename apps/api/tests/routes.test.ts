@@ -52,7 +52,7 @@ describe('Phase 2 & 3: Integration Tests (via Routes)', () => {
   beforeAll(async () => {
     const pool = await getTestDb();
     db = drizzle(pool, { schema }) as any;
-    app = await createApp(pool);
+    app = await createApp(db);
   });
 
   afterAll(async () => {

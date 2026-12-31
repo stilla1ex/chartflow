@@ -12,5 +12,6 @@ export default defineConfig({
     },
     // Run tests in sequence across all files
     testTimeout: 30000,
+    hookTimeout: 30000,
   },
 });

@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'url';
 import { dirname, resolve } from 'path';
+import { fileURLToPath } from 'url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -8,13 +9,13 @@ const envPath = resolve(__dirname, '../../../.env.local');
 try {
   const { config: loadEnv } = await import('dotenv');
   loadEnv({ path: envPath });
-} catch (e) {
+} catch {
   // dotenv might not be installed yet
 }
 
 import { Pool } from 'pg';
 import { config } from '../config';
-import { runMigrations, rollbackMigration } from '../db/migrations';
+import { runMigrations } from '../db/migrations';
 import { logger } from '../utils/logger';
 
 async function main() {
