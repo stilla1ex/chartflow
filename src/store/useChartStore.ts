@@ -21,8 +21,11 @@ interface ChartStoreState {
   selectedTrackId: string | null;
   selectedCandleIds: string[];
   selectedAnnotationIds: string[];
+  selectedCandleId: string | null;
   isPlaying: boolean;
   currentTime: number;
+  playbackSpeed: number;
+  loopEnabled: boolean;
   activeTool: string;
 
   createProject: (name: string, settings: Partial<Project['settings']>) => void;
@@ -51,9 +54,14 @@ interface ChartStoreState {
   pause: () => void;
   seek: (time: number) => void;
   setPlaybackTime: (time: number) => void;
+  setPlaybackSpeed: (speed: number) => void;
+  toggleLoop: () => void;
+  restart: () => void;
   selectTrack: (trackId: string | null) => void;
   selectCandles: (candleIds: string[]) => void;
   selectAnnotations: (annotationIds: string[]) => void;
+  selectCandle: (candleId: string | null) => void;
+  clearSelection: () => void;
   setActiveTool: (toolId: string) => void;
   undo: () => void;
   redo: () => void;
@@ -106,8 +114,11 @@ export const useChartStore = create<ChartStoreState>()(
     selectedTrackId: null,
     selectedCandleIds: [],
     selectedAnnotationIds: [],
+    selectedCandleId: null,
     isPlaying: false,
     currentTime: 0,
+    playbackSpeed: 1,
+    loopEnabled: false,
     activeTool: 'Select/Move',
 
     createProject: (name: string, settings = {}) => {
@@ -609,12 +620,25 @@ export const useChartStore = create<ChartStoreState>()(
     seek: (time: number) => {
       const project = get().currentProject;
       if (!project) return;
-      const clamped = Math.max(0, Math.min(time, project.settings.duration));
+      const durationSeconds = project.settings.duration / 1000;
+      const clamped = Math.max(0, Math.min(time, durationSeconds));
       set({ currentTime: clamped });
     },
 
     setPlaybackTime: (time: number) => {
       get().seek(time);
+    },
+
+    setPlaybackSpeed: (speed: number) => {
+      set({ playbackSpeed: speed });
+    },
+
+    toggleLoop: () => {
+      set((state) => ({ loopEnabled: !state.loopEnabled }));
+    },
+
+    restart: () => {
+      set({ currentTime: 0, isPlaying: false });
     },
 
     selectTrack: (trackId: string | null) => {
@@ -627,6 +651,14 @@ export const useChartStore = create<ChartStoreState>()(
 
     selectAnnotations: (annotationIds: string[]) => {
       set({ selectedAnnotationIds: annotationIds });
+    },
+
+    selectCandle: (candleId: string | null) => {
+      set({ selectedCandleId: candleId });
+    },
+
+    clearSelection: () => {
+      set({ selectedCandleId: null, selectedCandleIds: [], selectedAnnotationIds: [] });
     },
 
     setActiveTool: (toolId: string) => {

@@ -3,6 +3,7 @@
 import React, { useMemo, useRef, useEffect, useState } from 'react';
 import { useChartStore } from '@/src/store/useChartStore';
 import { priceToPixelY, timeToPixelX, calculatePriceRange, calculateTimeRange } from '@/src/utils/chartCoords';
+import { calculateAnimationFrame, hasAnimationStarted } from '@/src/utils/animationEngine';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -15,6 +16,8 @@ interface Candle {
   start: number;
   duration: number;
   colors?: { wick: string; body: string };
+  wickThickness?: number;
+  wickOpacity?: number;
 }
 
 interface Drawing {
@@ -54,9 +57,12 @@ interface ChartSVGProps {
   height: number;
   viewWidth: number;
   viewHeight: number;
+  selectedCandleId: string | null;
+  onCandleClick: (candleId: string, event: React.MouseEvent) => void;
+  onBackgroundClick: (event: React.MouseEvent) => void;
 }
 
-function ChartSVG({ candles, drawings, width, height, viewWidth, viewHeight }: ChartSVGProps) {
+function ChartSVG({ candles, drawings, width, height, viewWidth, viewHeight, selectedCandleId, onCandleClick, onBackgroundClick }: ChartSVGProps) {
   // If no candles, show empty state
   if (candles.length === 0) {
     return (
@@ -100,7 +106,13 @@ function ChartSVG({ candles, drawings, width, height, viewWidth, viewHeight }: C
   return (
     <svg viewBox={`0 0 ${viewWidth} ${viewHeight}`} style={{ width: '100%', height: '100%', display: 'block' }}>
       {/* Background */}
-      <rect width={viewWidth} height={viewHeight} fill="#0C0F17" />
+      <rect 
+        width={viewWidth} 
+        height={viewHeight} 
+        fill="#0C0F17" 
+        onClick={onBackgroundClick}
+        style={{ cursor: 'default' }}
+      />
 
       {/* Grid */}
       <g opacity="0.15">
@@ -128,26 +140,37 @@ function ChartSVG({ candles, drawings, width, height, viewWidth, viewHeight }: C
       <g clipPath="url(#chartClip)">
         {/* Drawings (behind candles) */}
         {drawings.map((drawing, i) => {
+          const animatedDrawing = drawing as typeof drawing & { animatedOpacity?: number; animatedEndTime?: number; animatedEndPrice?: number };
+          
           const color = drawing.color || '#FFFFFF';
-          const opacity = drawing.opacity || 1;
+          const opacity = animatedDrawing.animatedOpacity ?? drawing.opacity ?? 1;
 
           if (drawing.type === 'hline' && drawing.price !== undefined) {
             const y = chartY + priceToPixelY(drawing.price, minPrice, maxPrice, chartHeight);
+            const endTime = animatedDrawing.animatedEndTime ?? drawing.endTime ?? maxTime;
+            const x1 = chartX + timeToPixelX(drawing.startTime || minTime, minTime, maxTime, chartWidth);
+            const x2 = chartX + timeToPixelX(endTime, minTime, maxTime, chartWidth);
+            
+            // Skip if line has no length
+            if (x2 <= x1) {
+              return null;
+            }
+            
             return (
               <g key={`drawing-${i}`}>
                 <line
-                  x1={chartX}
+                  x1={x1}
                   y1={y}
-                  x2={chartX + chartWidth}
+                  x2={x2}
                   y2={y}
                   stroke={color}
                   strokeWidth={drawing.borderWidth || 2}
                   strokeDasharray="6 4"
                   opacity={opacity}
                 />
-                {drawing.content && (
+                {drawing.content && (x2 - x1) > 30 && (
                   <text
-                    x={chartX + 5}
+                    x={x1 + 5}
                     y={y - 4}
                     fill={color}
                     fontSize="10"
@@ -165,9 +188,17 @@ function ChartSVG({ candles, drawings, width, height, viewWidth, viewHeight }: C
             const y1 = chartY + priceToPixelY(drawing.highPrice, minPrice, maxPrice, chartHeight);
             const y2 = chartY + priceToPixelY(drawing.lowPrice, minPrice, maxPrice, chartHeight);
             const x1 = chartX + timeToPixelX(drawing.startTime || 0, minTime, maxTime, chartWidth);
-            const x2 = chartX + timeToPixelX(drawing.endTime || maxTime, minTime, maxTime, chartWidth);
-            const h = y2 - y1;
-            const w = x2 - x1;
+            const endTime = animatedDrawing.animatedEndTime ?? drawing.endTime ?? maxTime;
+            const x2 = chartX + timeToPixelX(endTime, minTime, maxTime, chartWidth);
+            
+            // Ensure positive dimensions
+            const h = Math.abs(y2 - y1);
+            const w = Math.max(0, x2 - x1);
+            
+            // Skip if dimensions are too small or invalid
+            if (w <= 0 || h <= 0) {
+              return null;
+            }
             
             return (
               <g key={`drawing-${i}`}>
@@ -182,7 +213,7 @@ function ChartSVG({ candles, drawings, width, height, viewWidth, viewHeight }: C
                   strokeWidth={drawing.borderWidth || 1}
                   rx="1"
                 />
-                {drawing.content && (
+                {drawing.content && w > 30 && (
                   <text
                     x={x1 + w / 2}
                     y={y1 - 3}
@@ -201,7 +232,8 @@ function ChartSVG({ candles, drawings, width, height, viewWidth, viewHeight }: C
 
           if (drawing.type === 'arrow' && drawing.startPrice !== undefined && drawing.endPrice !== undefined) {
             const y1 = chartY + priceToPixelY(drawing.startPrice, minPrice, maxPrice, chartHeight);
-            const y2 = chartY + priceToPixelY(drawing.endPrice, minPrice, maxPrice, chartHeight);
+            const endPrice = animatedDrawing.animatedEndPrice ?? drawing.endPrice;
+            const y2 = chartY + priceToPixelY(endPrice, minPrice, maxPrice, chartHeight);
             const x1 = chartX + timeToPixelX(drawing.startTime || 0, minTime, maxTime, chartWidth);
             const x2 = chartX + timeToPixelX(drawing.endTime || maxTime, minTime, maxTime, chartWidth);
             
@@ -251,22 +283,105 @@ function ChartSVG({ candles, drawings, width, height, viewWidth, viewHeight }: C
 
         {/* Candles */}
         {candles.map((candle, i) => {
-          const bullish = candle.close >= candle.open;
-          // Use colors from candle data if available, otherwise use defaults
+          const animatedCandle = candle as typeof candle & { animatedHigh?: number; animatedLow?: number; animatedClose?: number; isComplete?: boolean };
+          
+          // Use animated values if available, otherwise use original values
+          const displayHigh = animatedCandle.animatedHigh ?? candle.high;
+          const displayLow = animatedCandle.animatedLow ?? candle.low;
+          const displayClose = animatedCandle.animatedClose ?? candle.close;
+          
+          // Calculate direction based on current animated close vs open
+          const bullish = displayClose >= candle.open;
+          
+          // Use colors from candle data if available, otherwise use defaults based on current direction
           const wickColor = candle.colors?.wick || (bullish ? '#26A69A' : '#EF4444');
           const bodyColor = candle.colors?.body || (bullish ? '#26A69A' : '#EF4444');
+          const wickThickness = candle.wickThickness ?? 1.2;
+          const wickOpacity = candle.wickOpacity ?? 1;
           const candleTime = candle.start || 0;
           const x = chartX + timeToPixelX(candleTime, minTime, maxTime, chartWidth);
-          const bodyTop = chartY + priceToPixelY(Math.max(candle.open, candle.close), minPrice, maxPrice, chartHeight);
-          const bodyBottom = chartY + priceToPixelY(Math.min(candle.open, candle.close), minPrice, maxPrice, chartHeight);
+          const bodyTop = chartY + priceToPixelY(Math.max(candle.open, displayClose), minPrice, maxPrice, chartHeight);
+          const bodyBottom = chartY + priceToPixelY(Math.min(candle.open, displayClose), minPrice, maxPrice, chartHeight);
           const bodyH = Math.max(bodyBottom - bodyTop, 1);
-          const wickTop = chartY + priceToPixelY(candle.high, minPrice, maxPrice, chartHeight);
-          const wickBottom = chartY + priceToPixelY(candle.low, minPrice, maxPrice, chartHeight);
+          const wickTop = chartY + priceToPixelY(displayHigh, minPrice, maxPrice, chartHeight);
+          const wickBottom = chartY + priceToPixelY(displayLow, minPrice, maxPrice, chartHeight);
+          const isSelected = candle.id === selectedCandleId;
 
           return (
             <g key={`candle-${i}`}>
-              <line x1={x} y1={wickTop} x2={x} y2={wickBottom} stroke={wickColor} strokeWidth="1.2" />
-              <rect x={x - 2} y={bodyTop} width={4} height={bodyH} fill={bodyColor} rx="0.5" />
+              {/* Selection box */}
+              {isSelected && (
+                <>
+                  <rect 
+                    x={x - 6} 
+                    y={wickTop - 2} 
+                    width={12} 
+                    height={wickBottom - wickTop + 4} 
+                    fill="none" 
+                    stroke="#3B82F6" 
+                    strokeWidth="1.5" 
+                    rx="2"
+                    pointerEvents="none"
+                  />
+                  {/* Label */}
+                  <g>
+                    <rect
+                      x={x + 8}
+                      y={wickTop - 2}
+                      width={80}
+                      height={16}
+                      fill="#3B82F6"
+                      rx="2"
+                      pointerEvents="none"
+                    />
+                    <text
+                      x={x + 48}
+                      y={wickTop + 9}
+                      textAnchor="middle"
+                      fill="#FFFFFF"
+                      fontSize="10"
+                      fontWeight="600"
+                      pointerEvents="none"
+                    >
+                      {`Candle #${i + 1} (${bullish ? 'Bullish' : 'Bearish'})`}
+                    </text>
+                  </g>
+                </>
+              )}
+              {/* Clickable area */}
+              <rect
+                x={x - 6}
+                y={wickTop}
+                width={12}
+                height={wickBottom - wickTop}
+                fill="transparent"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onCandleClick(candle.id, e);
+                }}
+                style={{ cursor: 'pointer' }}
+              />
+              {/* Wick */}
+              <line 
+                x1={x} 
+                y1={wickTop} 
+                x2={x} 
+                y2={wickBottom} 
+                stroke={wickColor} 
+                strokeWidth={wickThickness}
+                opacity={wickOpacity}
+                pointerEvents="none"
+              />
+              {/* Body */}
+              <rect 
+                x={x - 2} 
+                y={bodyTop} 
+                width={4} 
+                height={bodyH} 
+                fill={bodyColor} 
+                rx="0.5"
+                pointerEvents="none"
+              />
             </g>
           );
         })}
@@ -350,6 +465,10 @@ const css = `
 
 export function CanvasStage() {
   const currentProject = useChartStore((s) => s.currentProject);
+  const selectedCandleId = useChartStore((s) => s.selectedCandleId);
+  const selectCandle = useChartStore((s) => s.selectCandle);
+  const clearSelection = useChartStore((s) => s.clearSelection);
+  const currentTime = useChartStore((s) => s.currentTime);
   const containerRef = useRef<HTMLDivElement>(null);
   const [containerSize, setContainerSize] = useState({ width: 800, height: 600 });
 
@@ -357,6 +476,53 @@ export function CanvasStage() {
   const { candles, drawings } = useMemo(() => {
     return getSceneData(currentProject);
   }, [currentProject]);
+
+  // Track if animation has ever started
+  const isPlaying = useChartStore((s) => s.isPlaying);
+  const hasStartedRef = useRef(false);
+  
+  useEffect(() => {
+    if (isPlaying && currentTime > 0) {
+      hasStartedRef.current = true;
+    }
+    // Reset when user manually seeks back to 0 while paused
+    if (!isPlaying && currentTime === 0) {
+      hasStartedRef.current = false;
+    }
+  }, [isPlaying, currentTime]);
+
+  // Calculate animation frame based on currentTime
+  const animationFrame = useMemo(() => {
+    const durationSeconds = (currentProject?.settings.duration || 0) / 1000;
+    
+    // Before first play, show complete static chart for editing
+    if (!hasStartedRef.current && currentTime === 0) {
+      return null;
+    }
+    
+    // After animation ends, hold the complete chart
+    if (currentTime >= durationSeconds) {
+      return null;
+    }
+    
+    // During playback (including at time 0 after restart), calculate animated state
+    return calculateAnimationFrame(currentTime, candles, drawings);
+  }, [currentTime, candles, drawings, currentProject]);
+
+  // Use animated data if playing, otherwise show complete chart
+  const displayCandles = animationFrame?.candles || candles;
+  const displayDrawings = animationFrame?.drawings || drawings;
+
+  // Handle escape key to clear selection
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        clearSelection();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [clearSelection]);
 
   const { width, height } = currentProject?.settings || { width: 1080, height: 1920 };
   const projectAspectRatio = width / height;
@@ -407,12 +573,15 @@ export function CanvasStage() {
           }}
         >
           <ChartSVG
-            candles={candles}
-            drawings={drawings}
+            candles={displayCandles}
+            drawings={displayDrawings}
             width={width}
             height={height}
             viewWidth={viewWidth}
             viewHeight={viewHeight}
+            selectedCandleId={selectedCandleId}
+            onCandleClick={(candleId) => selectCandle(candleId)}
+            onBackgroundClick={() => clearSelection()}
           />
         </div>
       </div>

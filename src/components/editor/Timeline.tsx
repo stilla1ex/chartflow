@@ -5,6 +5,7 @@ import {
   SkipBack, Rewind, Play, Pause, SkipForward, Repeat, FastForward,
   Volume2, Pencil, Video, Eye, EyeOff, Lock, Unlock, ChevronDown,
 } from 'lucide-react';
+import { useChartStore } from '@/src/store/useChartStore';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -162,49 +163,40 @@ function TimeLabel({ seconds }: { seconds: number }) {
 // ─── Main Component ───────────────────────────────────────────────────────────
 
 export function Timeline() {
-  const [playhead, setPlayhead] = useState(PLAYHEAD_START);
-  const [playing, setPlaying] = useState(false);
-  const [loop, setLoop] = useState(false);
+  // Store state
+  const currentProject = useChartStore((s) => s.currentProject);
+  const currentTime = useChartStore((s) => s.currentTime);
+  const isPlaying = useChartStore((s) => s.isPlaying);
+  const loopEnabled = useChartStore((s) => s.loopEnabled);
+  const playbackSpeed = useChartStore((s) => s.playbackSpeed);
+  
+  // Store actions
+  const play = useChartStore((s) => s.play);
+  const pause = useChartStore((s) => s.pause);
+  const seek = useChartStore((s) => s.seek);
+  const restart = useChartStore((s) => s.restart);
+  const toggleLoop = useChartStore((s) => s.toggleLoop);
+  const setPlaybackSpeed = useChartStore((s) => s.setPlaybackSpeed);
+  
+  // Local state
   const [selectedTrack, setSelectedTrack] = useState('candles');
   const [visibility, setVisibility] = useState<Record<string, boolean>>({ audio: true, annotations: true, drawings: true, candles: true, camera: true });
   const [locked, setLocked] = useState<Record<string, boolean>>({ audio: false, annotations: false, drawings: false, candles: false, camera: false });
+  const [speedMenuOpen, setSpeedMenuOpen] = useState(false);
 
-  const rafRef = useRef<number | null>(null);
-  const lastRef = useRef<number>(0);
   const rulerRef = useRef<HTMLDivElement>(null);
 
-  // Playback
-  useEffect(() => {
-    if (!playing) {
-      if (rafRef.current) cancelAnimationFrame(rafRef.current);
-      return;
-    }
-    lastRef.current = performance.now();
-    const tick = (now: number) => {
-      const dt = (now - lastRef.current) / 1000;
-      lastRef.current = now;
-      setPlayhead((p) => {
-        const next = p + dt;
-        if (next >= DURATION) {
-          if (loop) return 0;
-          setPlaying(false);
-          return DURATION;
-        }
-        return next;
-      });
-      rafRef.current = requestAnimationFrame(tick);
-    };
-    rafRef.current = requestAnimationFrame(tick);
-    return () => { if (rafRef.current) cancelAnimationFrame(rafRef.current); };
-  }, [playing, loop]);
+  // Get duration from project
+  const durationSeconds = (currentProject?.settings.duration || 12000) / 1000;
+  const DURATION = durationSeconds;
 
   // Ruler scrub
   const scrub = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
     const x = e.clientX - rect.left - LABEL_W;
-    const s = Math.max(0, Math.min(DURATION, x / PX_PER_SEC));
-    setPlayhead(s);
-  }, []);
+    const s = Math.max(0, Math.min(durationSeconds, x / PX_PER_SEC));
+    seek(s);
+  }, [durationSeconds, seek]);
 
   const onRulerMouseDown = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
     scrub(e);
@@ -212,15 +204,20 @@ export function Timeline() {
       const rect = rulerRef.current?.getBoundingClientRect();
       if (!rect) return;
       const x = ev.clientX - rect.left - LABEL_W;
-      setPlayhead(Math.max(0, Math.min(DURATION, x / PX_PER_SEC)));
+      seek(Math.max(0, Math.min(durationSeconds, x / PX_PER_SEC)));
     };
     const up = () => { window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up); };
     window.addEventListener('mousemove', move);
     window.addEventListener('mouseup', up);
-  }, [scrub]);
+  }, [scrub, durationSeconds, seek]);
 
   const totalTrackH = TRACKS.reduce((s, t) => s + t.height, 0);
-  const playheadX = secToX(playhead);
+  const playheadX = secToX(currentTime);
+
+  const handleSpeedChange = (speed: number) => {
+    setPlaybackSpeed(speed);
+    setSpeedMenuOpen(false);
+  };
 
   return (
     <div style={{
@@ -256,17 +253,17 @@ export function Timeline() {
           display: 'flex', alignItems: 'center', gap: 2,
         }}>
           {[
-            { Icon: SkipBack, action: () => setPlayhead(0) },
-            { Icon: Rewind, action: () => setPlayhead(p => Math.max(0, p - 2)) },
-            { Icon: playing ? Pause : Play, action: () => setPlaying(p => !p) },
-            { Icon: SkipForward, action: () => setPlayhead(DURATION) },
-            { Icon: Repeat, action: () => setLoop(l => !l) },
-            { Icon: FastForward, action: () => setPlayhead(p => Math.min(DURATION, p + 2)) },
+            { Icon: SkipBack, action: restart },
+            { Icon: Rewind, action: () => seek(Math.max(0, currentTime - 2)) },
+            { Icon: isPlaying ? Pause : Play, action: () => isPlaying ? pause() : play() },
+            { Icon: SkipForward, action: () => seek(durationSeconds) },
+            { Icon: Repeat, action: toggleLoop },
+            { Icon: FastForward, action: () => seek(Math.min(durationSeconds, currentTime + 2)) },
           ].map(({ Icon, action }, i) => (
             <button key={i} onClick={action} style={{
               width: 32, height: 32, display: 'flex', alignItems: 'center', justifyContent: 'center',
               background: 'transparent', border: 'none', cursor: 'pointer',
-              color: i === 4 && loop ? '#E6E8EB' : '#B8BEC9',
+              color: i === 4 && loopEnabled ? '#E6E8EB' : '#B8BEC9',
             }}>
               <Icon size={15} strokeWidth={1.5} />
             </button>
@@ -275,9 +272,9 @@ export function Timeline() {
 
         {/* Right controls */}
         <div style={{ marginLeft: 'auto', paddingRight: 16, display: 'flex', alignItems: 'center', gap: 9 }}>
-          <button onClick={() => setLoop(l => !l)} style={{
+          <button onClick={toggleLoop} style={{
             width: 75, height: 29, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-            background: loop ? '#2A3240' : '#1F2630', border: `1px solid ${loop ? '#4B5563' : '#232A35'}`,
+            background: loopEnabled ? '#2A3240' : '#1F2630', border: `1px solid ${loopEnabled ? '#4B5563' : '#232A35'}`,
             borderRadius: 6, cursor: 'pointer', color: '#E6E8EB', fontSize: 12, fontWeight: 500,
           }}>
             <Repeat size={14} strokeWidth={1.5} />
@@ -286,17 +283,40 @@ export function Timeline() {
           <div style={{
             width: 107, height: 29, display: 'flex', alignItems: 'center', justifyContent: 'space-between',
             padding: '0 10px', background: '#1F2630', borderRadius: 6, cursor: 'pointer',
-            color: '#E6E8EB', fontSize: 12, fontWeight: 500,
-          }}>
-            <span>Speed: 1x</span>
+            color: '#E6E8EB', fontSize: 12, fontWeight: 500, position: 'relative',
+          }}
+          onClick={() => setSpeedMenuOpen(!speedMenuOpen)}
+          >
+            <span>Speed: {playbackSpeed}x</span>
             <ChevronDown size={12} strokeWidth={1.5} style={{ color: '#6B7380' }} />
+            {speedMenuOpen && (
+              <div style={{
+                position: 'absolute', top: '100%', right: 0, marginTop: 4,
+                background: '#1F2630', border: '1px solid #232A35', borderRadius: 6,
+                padding: '4px 0', zIndex: 100, minWidth: 107,
+              }}>
+                {[0.25, 0.5, 1, 1.5, 2].map((speed) => (
+                  <div
+                    key={speed}
+                    onClick={(e) => { e.stopPropagation(); handleSpeedChange(speed); }}
+                    style={{
+                      padding: '6px 10px', cursor: 'pointer',
+                      background: playbackSpeed === speed ? '#2A3240' : 'transparent',
+                      color: '#E6E8EB', fontSize: 12,
+                    }}
+                  >
+                    {speed}x
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </div>
 
       {/* ── RULER + TRACKS (scrollable area) ── */}
       <div style={{ flex: 1, overflowX: 'auto', overflowY: 'auto', position: 'relative' }}>
-        <div style={{ minWidth: secToX(DURATION) + 60, position: 'relative' }}>
+        <div style={{ minWidth: secToX(durationSeconds) + 60, position: 'relative' }}>
 
           {/* RULER */}
           <div
@@ -314,7 +334,7 @@ export function Timeline() {
             }} />
 
             {/* Tick marks + labels */}
-            {Array.from({ length: DURATION + 1 }, (_, s) => {
+            {Array.from({ length: Math.ceil(durationSeconds) + 1 }, (_, s) => {
               const x = secToX(s);
               return (
                 <React.Fragment key={s}>

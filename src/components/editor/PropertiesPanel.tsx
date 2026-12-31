@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { ChevronDown, Palette, Sparkles, List } from 'lucide-react';
+import { useChartStore } from '@/src/store/useChartStore';
 
 const styles = `
   * {
@@ -335,8 +336,150 @@ const styles = `
 `;
 
 export function PropertiesPanel() {
+  const currentProject = useChartStore((s) => s.currentProject);
+  const selectedCandleId = useChartStore((s) => s.selectedCandleId);
+  const updateCandle = useChartStore((s) => s.updateCandle);
+
+  // Find selected candle
+  const selectedCandle = React.useMemo(() => {
+    if (!selectedCandleId || !currentProject) return null;
+    for (const track of currentProject.tracks) {
+      if (track.type === 'candles' && track.candles) {
+        const candle = track.candles.find(c => c.id === selectedCandleId);
+        if (candle) return { candle, trackId: track.id };
+      }
+    }
+    return null;
+  }, [selectedCandleId, currentProject]);
+
+  const candle = selectedCandle?.candle;
+  const trackId = selectedCandle?.trackId;
+
+  // Local state for editing
+  const [open, setOpen] = useState(candle?.open.toFixed(5) || '');
+  const [high, setHigh] = useState(candle?.high.toFixed(5) || '');
+  const [low, setLow] = useState(candle?.low.toFixed(5) || '');
+  const [close, setClose] = useState(candle?.close.toFixed(5) || '');
+  const [bodyColor, setBodyColor] = useState('');
+  const [wickColor, setWickColor] = useState('');
   const [wickThickness, setWickThickness] = useState(1.5);
   const [opacity, setOpacity] = useState(100);
+  const [validationError, setValidationError] = useState('');
+
+  // Find candle index for display
+  const candleIndex = React.useMemo(() => {
+    if (!selectedCandleId || !currentProject) return -1;
+    for (const track of currentProject.tracks) {
+      if (track.type === 'candles' && track.candles) {
+        const index = track.candles.findIndex(c => c.id === selectedCandleId);
+        if (index !== -1) return index;
+      }
+    }
+    return -1;
+  }, [selectedCandleId, currentProject]);
+
+  // Sync local state when selection changes
+  useEffect(() => {
+    if (candle) {
+      setOpen(candle.open.toFixed(5));
+      setHigh(candle.high.toFixed(5));
+      setLow(candle.low.toFixed(5));
+      setClose(candle.close.toFixed(5));
+      
+      const savedCandle = candle as typeof candle & { colors?: { body: string; wick: string }; wickThickness?: number; wickOpacity?: number };
+      const bullish = candle.close >= candle.open;
+      setBodyColor(savedCandle.colors?.body || (bullish ? '#26A69A' : '#EF4444'));
+      setWickColor(savedCandle.colors?.wick || (bullish ? '#26A69A' : '#EF4444'));
+      setWickThickness(savedCandle.wickThickness ?? 1.2);
+      setOpacity(Math.round((savedCandle.wickOpacity ?? 1) * 100));
+      setValidationError('');
+    }
+  }, [candle]);
+
+  const handleOHLCChange = (field: 'open' | 'high' | 'low' | 'close', value: string) => {
+    const numValue = parseFloat(value);
+    if (isNaN(numValue) || numValue <= 0) {
+      setValidationError('Price must be a positive number');
+      return;
+    }
+
+    // Get current values
+    const currentOpen = field === 'open' ? numValue : parseFloat(open);
+    const currentHigh = field === 'high' ? numValue : parseFloat(high);
+    const currentLow = field === 'low' ? numValue : parseFloat(low);
+    const currentClose = field === 'close' ? numValue : parseFloat(close);
+
+    // Validate constraints
+    if (currentHigh < currentOpen || currentHigh < currentClose) {
+      setValidationError('High must be >= open and close');
+      return;
+    }
+    if (currentLow > currentOpen || currentLow > currentClose) {
+      setValidationError('Low must be <= open and close');
+      return;
+    }
+
+    // Clear error and update
+    setValidationError('');
+    if (trackId && candle) {
+      updateCandle(trackId, candle.id, { [field]: numValue });
+    }
+  };
+
+  const handleDirectionChange = (newDirection: 'bullish' | 'bearish') => {
+    if (!trackId || !candle) return;
+    const currentOpen = parseFloat(open);
+    const currentClose = parseFloat(close);
+    const shouldSwap = (newDirection === 'bullish' && currentClose < currentOpen) || 
+                       (newDirection === 'bearish' && currentClose >= currentOpen);
+    
+    if (shouldSwap) {
+      setOpen(currentClose.toFixed(5));
+      setClose(currentOpen.toFixed(5));
+      updateCandle(trackId, candle.id, { open: currentClose, close: currentOpen });
+    }
+  };
+
+  const handleColorChange = (type: 'body' | 'wick', color: string) => {
+    if (!trackId || !candle) return;
+    const savedCandle = candle as typeof candle & { colors?: { body: string; wick: string } };
+    const currentColors = savedCandle.colors || { body: bodyColor, wick: wickColor };
+    const newColors = { ...currentColors, [type]: color };
+    updateCandle(trackId, candle.id, { colors: newColors } as any);
+    if (type === 'body') setBodyColor(color);
+    else setWickColor(color);
+  };
+
+  const handleWickThicknessChange = (value: number) => {
+    setWickThickness(value);
+    if (trackId && candle) {
+      updateCandle(trackId, candle.id, { wickThickness: value } as any);
+    }
+  };
+
+  const handleOpacityChange = (value: number) => {
+    setOpacity(value);
+    if (trackId && candle) {
+      updateCandle(trackId, candle.id, { wickOpacity: value / 100 } as any);
+    }
+  };
+
+  if (!candle) {
+    return (
+      <>
+        <style>{styles}</style>
+        <div className="properties-panel">
+          <div className="panel-header">Properties</div>
+          <div className="panel-body" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#7C848F', fontSize: '12px' }}>
+            No candle selected
+          </div>
+        </div>
+      </>
+    );
+  }
+
+  const bullish = candle.close >= candle.open;
+  const bodySize = Math.abs(candle.close - candle.open);
 
   return (
     <>
@@ -344,7 +487,7 @@ export function PropertiesPanel() {
       <div className="properties-panel">
         {/* Header */}
         <div className="panel-header">
-          Properties — Candle #14 (Bearish)
+          Properties — Candle #{candleIndex + 1} ({bullish ? 'Bullish' : 'Bearish'})
         </div>
 
         {/* Body */}
@@ -359,32 +502,66 @@ export function PropertiesPanel() {
               OHLC Values
             </div>
 
+            {validationError && (
+              <div style={{ color: '#EF4444', fontSize: '11px', marginBottom: '8px' }}>
+                {validationError}
+              </div>
+            )}
+
             {/* Row 1: Open, High */}
             <div className="ohlc-grid">
               <div className="ohlc-label">Open</div>
-              <input type="text" className="input ohlc-input" value="1.08820" readOnly />
+              <input 
+                type="text" 
+                className="input ohlc-input" 
+                value={open}
+                onChange={(e) => setOpen(e.target.value)}
+                onBlur={(e) => handleOHLCChange('open', e.target.value)}
+              />
               <div className="ohlc-gap" />
               <div className="ohlc-label">High</div>
-              <input type="text" className="input ohlc-input" value="1.08865" readOnly />
+              <input 
+                type="text" 
+                className="input ohlc-input" 
+                value={high}
+                onChange={(e) => setHigh(e.target.value)}
+                onBlur={(e) => handleOHLCChange('high', e.target.value)}
+              />
             </div>
 
             {/* Row 2: Low, Close */}
             <div className="ohlc-grid">
               <div className="ohlc-label">Low</div>
-              <input type="text" className="input ohlc-input" value="1.08610" readOnly />
+              <input 
+                type="text" 
+                className="input ohlc-input" 
+                value={low}
+                onChange={(e) => setLow(e.target.value)}
+                onBlur={(e) => handleOHLCChange('low', e.target.value)}
+              />
               <div className="ohlc-gap" />
               <div className="ohlc-label">Close</div>
-              <input type="text" className="input ohlc-input" value="1.08635" readOnly />
+              <input 
+                type="text" 
+                className="input ohlc-input" 
+                value={close}
+                onChange={(e) => setClose(e.target.value)}
+                onBlur={(e) => handleOHLCChange('close', e.target.value)}
+              />
             </div>
 
             {/* Row 3: Body, Direction */}
             <div className="body-row">
               <div className="ohlc-label">Body</div>
-              <input type="text" className="input body-input" value="18.5 pips" readOnly />
+              <input type="text" className="input body-input" value={`${bodySize.toFixed(1)} pips`} readOnly />
               <div className="ohlc-gap" />
-              <select className="select body-select">
-                <option>Bearish</option>
-                <option>Bullish</option>
+              <select 
+                className="select body-select"
+                value={bullish ? 'bullish' : 'bearish'}
+                onChange={(e) => handleDirectionChange(e.target.value as 'bullish' | 'bearish')}
+              >
+                <option value="bearish">Bearish</option>
+                <option value="bullish">Bullish</option>
               </select>
             </div>
           </div>
@@ -400,8 +577,13 @@ export function PropertiesPanel() {
             <div className="row">
               <div className="label" style={{ width: '109px' }}>Body</div>
               <div className="color-input" style={{ width: '180px' }}>
-                <div className="color-swatch" style={{ backgroundColor: '#EF4444' }} />
-                <input type="text" className="color-hex" value="#EF4444" readOnly />
+                <div className="color-swatch" style={{ backgroundColor: bodyColor }} />
+                <input 
+                  type="text" 
+                  className="color-hex" 
+                  value={bodyColor.toUpperCase()}
+                  onChange={(e) => handleColorChange('body', e.target.value)}
+                />
               </div>
             </div>
 
@@ -409,8 +591,13 @@ export function PropertiesPanel() {
             <div className="row">
               <div className="label" style={{ width: '109px' }}>Wick</div>
               <div className="color-input" style={{ width: '180px' }}>
-                <div className="color-swatch" style={{ backgroundColor: '#F87171' }} />
-                <input type="text" className="color-hex" value="#F87171" readOnly />
+                <div className="color-swatch" style={{ backgroundColor: wickColor }} />
+                <input 
+                  type="text" 
+                  className="color-hex" 
+                  value={wickColor.toUpperCase()}
+                  onChange={(e) => handleColorChange('wick', e.target.value)}
+                />
               </div>
             </div>
 
@@ -424,7 +611,7 @@ export function PropertiesPanel() {
                 max="4"
                 step="0.1"
                 value={wickThickness}
-                onChange={(e) => setWickThickness(parseFloat(e.target.value))}
+                onChange={(e) => handleWickThicknessChange(parseFloat(e.target.value))}
                 style={{ width: '134px' }}
               />
               <div className="slider-value">{wickThickness.toFixed(1)}px</div>
@@ -440,7 +627,7 @@ export function PropertiesPanel() {
                 max="100"
                 step="1"
                 value={opacity}
-                onChange={(e) => setOpacity(parseInt(e.target.value))}
+                onChange={(e) => handleOpacityChange(parseInt(e.target.value))}
                 style={{ width: '134px' }}
               />
               <div className="slider-value">{opacity}%</div>

@@ -209,6 +209,8 @@ export declare const SceneDocumentSchema: z.ZodEffects<z.ZodEffects<z.ZodObject<
             wick: string;
             body: string;
         }>;
+        wickThickness: z.ZodOptional<z.ZodNumber>;
+        wickOpacity: z.ZodOptional<z.ZodNumber>;
         animation: z.ZodOptional<z.ZodObject<{
             enabled: z.ZodBoolean;
             duration: z.ZodOptional<z.ZodNumber>;
@@ -234,6 +236,8 @@ export declare const SceneDocumentSchema: z.ZodEffects<z.ZodEffects<z.ZodObject<
             wick: string;
             body: string;
         };
+        wickThickness?: number | undefined;
+        wickOpacity?: number | undefined;
         animation?: {
             enabled: boolean;
             duration?: number | undefined;
@@ -251,6 +255,8 @@ export declare const SceneDocumentSchema: z.ZodEffects<z.ZodEffects<z.ZodObject<
             wick: string;
             body: string;
         };
+        wickThickness?: number | undefined;
+        wickOpacity?: number | undefined;
         animation?: {
             enabled: boolean;
             duration?: number | undefined;
@@ -268,6 +274,8 @@ export declare const SceneDocumentSchema: z.ZodEffects<z.ZodEffects<z.ZodObject<
             wick: string;
             body: string;
         };
+        wickThickness?: number | undefined;
+        wickOpacity?: number | undefined;
         animation?: {
             enabled: boolean;
             duration?: number | undefined;
@@ -285,6 +293,8 @@ export declare const SceneDocumentSchema: z.ZodEffects<z.ZodEffects<z.ZodObject<
             wick: string;
             body: string;
         };
+        wickThickness?: number | undefined;
+        wickOpacity?: number | undefined;
         animation?: {
             enabled: boolean;
             duration?: number | undefined;
@@ -302,6 +312,8 @@ export declare const SceneDocumentSchema: z.ZodEffects<z.ZodEffects<z.ZodObject<
             wick: string;
             body: string;
         };
+        wickThickness?: number | undefined;
+        wickOpacity?: number | undefined;
         animation?: {
             enabled: boolean;
             duration?: number | undefined;
@@ -319,6 +331,8 @@ export declare const SceneDocumentSchema: z.ZodEffects<z.ZodEffects<z.ZodObject<
             wick: string;
             body: string;
         };
+        wickThickness?: number | undefined;
+        wickOpacity?: number | undefined;
         animation?: {
             enabled: boolean;
             duration?: number | undefined;
@@ -554,6 +568,8 @@ export declare const SceneDocumentSchema: z.ZodEffects<z.ZodEffects<z.ZodObject<
             wick: string;
             body: string;
         };
+        wickThickness?: number | undefined;
+        wickOpacity?: number | undefined;
         animation?: {
             enabled: boolean;
             duration?: number | undefined;
@@ -645,6 +661,8 @@ export declare const SceneDocumentSchema: z.ZodEffects<z.ZodEffects<z.ZodObject<
             wick: string;
             body: string;
         };
+        wickThickness?: number | undefined;
+        wickOpacity?: number | undefined;
         animation?: {
             enabled: boolean;
             duration?: number | undefined;
@@ -736,6 +754,8 @@ export declare const SceneDocumentSchema: z.ZodEffects<z.ZodEffects<z.ZodObject<
             wick: string;
             body: string;
         };
+        wickThickness?: number | undefined;
+        wickOpacity?: number | undefined;
         animation?: {
             enabled: boolean;
             duration?: number | undefined;
@@ -827,6 +847,8 @@ export declare const SceneDocumentSchema: z.ZodEffects<z.ZodEffects<z.ZodObject<
             wick: string;
             body: string;
         };
+        wickThickness?: number | undefined;
+        wickOpacity?: number | undefined;
         animation?: {
             enabled: boolean;
             duration?: number | undefined;
@@ -918,6 +940,8 @@ export declare const SceneDocumentSchema: z.ZodEffects<z.ZodEffects<z.ZodObject<
             wick: string;
             body: string;
         };
+        wickThickness?: number | undefined;
+        wickOpacity?: number | undefined;
         animation?: {
             enabled: boolean;
             duration?: number | undefined;
@@ -1009,6 +1033,8 @@ export declare const SceneDocumentSchema: z.ZodEffects<z.ZodEffects<z.ZodObject<
             wick: string;
             body: string;
         };
+        wickThickness?: number | undefined;
+        wickOpacity?: number | undefined;
         animation?: {
             enabled: boolean;
             duration?: number | undefined;
@@ -1116,6 +1142,8 @@ export declare const CreateSceneDocumentInputSchema: z.ZodObject<{
             wick: string;
             body: string;
         }>;
+        wickThickness: z.ZodOptional<z.ZodNumber>;
+        wickOpacity: z.ZodOptional<z.ZodNumber>;
         animation: z.ZodOptional<z.ZodObject<{
             enabled: z.ZodBoolean;
             duration: z.ZodOptional<z.ZodNumber>;
@@ -1141,6 +1169,8 @@ export declare const CreateSceneDocumentInputSchema: z.ZodObject<{
             wick: string;
             body: string;
         };
+        wickThickness?: number | undefined;
+        wickOpacity?: number | undefined;
         animation?: {
             enabled: boolean;
             duration?: number | undefined;
@@ -1158,6 +1188,8 @@ export declare const CreateSceneDocumentInputSchema: z.ZodObject<{
             wick: string;
             body: string;
         };
+        wickThickness?: number | undefined;
+        wickOpacity?: number | undefined;
         animation?: {
             enabled: boolean;
             duration?: number | undefined;
@@ -1175,6 +1207,8 @@ export declare const CreateSceneDocumentInputSchema: z.ZodObject<{
             wick: string;
             body: string;
         };
+        wickThickness?: number | undefined;
+        wickOpacity?: number | undefined;
         animation?: {
             enabled: boolean;
             duration?: number | undefined;
@@ -1192,6 +1226,8 @@ export declare const CreateSceneDocumentInputSchema: z.ZodObject<{
             wick: string;
             body: string;
         };
+        wickThickness?: number | undefined;
+        wickOpacity?: number | undefined;
         animation?: {
             enabled: boolean;
             duration?: number | undefined;
@@ -1209,6 +1245,8 @@ export declare const CreateSceneDocumentInputSchema: z.ZodObject<{
             wick: string;
             body: string;
         };
+        wickThickness?: number | undefined;
+        wickOpacity?: number | undefined;
         animation?: {
             enabled: boolean;
             duration?: number | undefined;
@@ -1226,6 +1264,8 @@ export declare const CreateSceneDocumentInputSchema: z.ZodObject<{
             wick: string;
             body: string;
         };
+        wickThickness?: number | undefined;
+        wickOpacity?: number | undefined;
         animation?: {
             enabled: boolean;
             duration?: number | undefined;
@@ -1461,6 +1501,8 @@ export declare const CreateSceneDocumentInputSchema: z.ZodObject<{
             wick: string;
             body: string;
         };
+        wickThickness?: number | undefined;
+        wickOpacity?: number | undefined;
         animation?: {
             enabled: boolean;
             duration?: number | undefined;
@@ -1552,6 +1594,8 @@ export declare const CreateSceneDocumentInputSchema: z.ZodObject<{
             wick: string;
             body: string;
         };
+        wickThickness?: number | undefined;
+        wickOpacity?: number | undefined;
         animation?: {
             enabled: boolean;
             duration?: number | undefined;
@@ -1714,6 +1758,8 @@ export declare const SaveSceneSchema: z.ZodObject<{
                 wick: string;
                 body: string;
             }>;
+            wickThickness: z.ZodOptional<z.ZodNumber>;
+            wickOpacity: z.ZodOptional<z.ZodNumber>;
             animation: z.ZodOptional<z.ZodObject<{
                 enabled: z.ZodBoolean;
                 duration: z.ZodOptional<z.ZodNumber>;
@@ -1739,6 +1785,8 @@ export declare const SaveSceneSchema: z.ZodObject<{
                 wick: string;
                 body: string;
             };
+            wickThickness?: number | undefined;
+            wickOpacity?: number | undefined;
             animation?: {
                 enabled: boolean;
                 duration?: number | undefined;
@@ -1756,6 +1804,8 @@ export declare const SaveSceneSchema: z.ZodObject<{
                 wick: string;
                 body: string;
             };
+            wickThickness?: number | undefined;
+            wickOpacity?: number | undefined;
             animation?: {
                 enabled: boolean;
                 duration?: number | undefined;
@@ -1773,6 +1823,8 @@ export declare const SaveSceneSchema: z.ZodObject<{
                 wick: string;
                 body: string;
             };
+            wickThickness?: number | undefined;
+            wickOpacity?: number | undefined;
             animation?: {
                 enabled: boolean;
                 duration?: number | undefined;
@@ -1790,6 +1842,8 @@ export declare const SaveSceneSchema: z.ZodObject<{
                 wick: string;
                 body: string;
             };
+            wickThickness?: number | undefined;
+            wickOpacity?: number | undefined;
             animation?: {
                 enabled: boolean;
                 duration?: number | undefined;
@@ -1807,6 +1861,8 @@ export declare const SaveSceneSchema: z.ZodObject<{
                 wick: string;
                 body: string;
             };
+            wickThickness?: number | undefined;
+            wickOpacity?: number | undefined;
             animation?: {
                 enabled: boolean;
                 duration?: number | undefined;
@@ -1824,6 +1880,8 @@ export declare const SaveSceneSchema: z.ZodObject<{
                 wick: string;
                 body: string;
             };
+            wickThickness?: number | undefined;
+            wickOpacity?: number | undefined;
             animation?: {
                 enabled: boolean;
                 duration?: number | undefined;
@@ -2059,6 +2117,8 @@ export declare const SaveSceneSchema: z.ZodObject<{
                 wick: string;
                 body: string;
             };
+            wickThickness?: number | undefined;
+            wickOpacity?: number | undefined;
             animation?: {
                 enabled: boolean;
                 duration?: number | undefined;
@@ -2150,6 +2210,8 @@ export declare const SaveSceneSchema: z.ZodObject<{
                 wick: string;
                 body: string;
             };
+            wickThickness?: number | undefined;
+            wickOpacity?: number | undefined;
             animation?: {
                 enabled: boolean;
                 duration?: number | undefined;
@@ -2241,6 +2303,8 @@ export declare const SaveSceneSchema: z.ZodObject<{
                 wick: string;
                 body: string;
             };
+            wickThickness?: number | undefined;
+            wickOpacity?: number | undefined;
             animation?: {
                 enabled: boolean;
                 duration?: number | undefined;
@@ -2332,6 +2396,8 @@ export declare const SaveSceneSchema: z.ZodObject<{
                 wick: string;
                 body: string;
             };
+            wickThickness?: number | undefined;
+            wickOpacity?: number | undefined;
             animation?: {
                 enabled: boolean;
                 duration?: number | undefined;
@@ -2423,6 +2489,8 @@ export declare const SaveSceneSchema: z.ZodObject<{
                 wick: string;
                 body: string;
             };
+            wickThickness?: number | undefined;
+            wickOpacity?: number | undefined;
             animation?: {
                 enabled: boolean;
                 duration?: number | undefined;
@@ -2514,6 +2582,8 @@ export declare const SaveSceneSchema: z.ZodObject<{
                 wick: string;
                 body: string;
             };
+            wickThickness?: number | undefined;
+            wickOpacity?: number | undefined;
             animation?: {
                 enabled: boolean;
                 duration?: number | undefined;
@@ -2608,6 +2678,8 @@ export declare const SaveSceneSchema: z.ZodObject<{
                 wick: string;
                 body: string;
             };
+            wickThickness?: number | undefined;
+            wickOpacity?: number | undefined;
             animation?: {
                 enabled: boolean;
                 duration?: number | undefined;
@@ -2702,6 +2774,8 @@ export declare const SaveSceneSchema: z.ZodObject<{
                 wick: string;
                 body: string;
             };
+            wickThickness?: number | undefined;
+            wickOpacity?: number | undefined;
             animation?: {
                 enabled: boolean;
                 duration?: number | undefined;

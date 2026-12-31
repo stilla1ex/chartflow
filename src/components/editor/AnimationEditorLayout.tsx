@@ -275,6 +275,8 @@ export function AnimationEditorLayout({ rightSlot }: { rightSlot?: React.ReactNo
   const currentProject = useChartStore((state) => state.currentProject);
   const isPlaying = useChartStore((state) => state.isPlaying);
   const currentTime = useChartStore((state) => state.currentTime);
+  const playbackSpeed = useChartStore((state) => state.playbackSpeed);
+  const loopEnabled = useChartStore((state) => state.loopEnabled);
   const historyIndex = useChartStore((state) => state.historyIndex);
   const history = useChartStore((state) => state.history);
 
@@ -283,6 +285,9 @@ export function AnimationEditorLayout({ rightSlot }: { rightSlot?: React.ReactNo
   const play = useChartStore((state) => state.play);
   const pause = useChartStore((state) => state.pause);
   const seek = useChartStore((state) => state.seek);
+  const setPlaybackSpeed = useChartStore((state) => state.setPlaybackSpeed);
+  const toggleLoop = useChartStore((state) => state.toggleLoop);
+  const restart = useChartStore((state) => state.restart);
   const undo = useChartStore((state) => state.undo);
   const redo = useChartStore((state) => state.redo);
 
@@ -291,24 +296,59 @@ export function AnimationEditorLayout({ rightSlot }: { rightSlot?: React.ReactNo
     if (tool === 'candle' || tool === 'group') setShowCandleBuilder(true);
   };
 
-  // Playback simulation
+  // Playback loop using requestAnimationFrame
   useEffect(() => {
     if (!isPlaying || !currentProject) return;
 
-    const durationSeconds = currentProject.settings.duration / 1000; // Convert ms to seconds
+    const durationSeconds = currentProject.settings.duration / 1000;
+    let lastTime = performance.now();
+    let animationFrameId: number;
 
-    const interval = setInterval(() => {
-      const nextTime = currentTime + 1 / (currentProject.settings.fps || 30);
+    const tick = (currentPerformanceTime: number) => {
+      const deltaSeconds = (currentPerformanceTime - lastTime) / 1000;
+      lastTime = currentPerformanceTime;
+
+      const nextTime = currentTime + deltaSeconds * playbackSpeed;
+      
       if (nextTime >= durationSeconds) {
-        pause();
-        seek(0);
+        if (loopEnabled) {
+          seek(0);
+          animationFrameId = requestAnimationFrame(tick);
+        } else {
+          seek(durationSeconds);
+          pause();
+        }
       } else {
         seek(nextTime);
+        animationFrameId = requestAnimationFrame(tick);
       }
-    }, 1000 / (currentProject.settings.fps || 30));
+    };
 
-    return () => clearInterval(interval);
-  }, [isPlaying, currentTime, currentProject, pause, seek]);
+    animationFrameId = requestAnimationFrame(tick);
+
+    return () => {
+      if (animationFrameId) {
+        cancelAnimationFrame(animationFrameId);
+      }
+    };
+  }, [isPlaying, currentTime, currentProject, playbackSpeed, loopEnabled, pause, seek]);
+
+  // Handle spacebar to toggle play/pause
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.code === 'Space' && e.target === document.body) {
+        e.preventDefault();
+        if (isPlaying) {
+          pause();
+        } else {
+          play();
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isPlaying, play, pause]);
 
   const formatTimecode = (seconds: number): string => {
     const mins = Math.floor(seconds / 60);

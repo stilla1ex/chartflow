@@ -107,6 +107,8 @@ const CandleSchema = z.object({
         wick: z.string().regex(/^#[0-9A-F]{6}$/i),
         body: z.string().regex(/^#[0-9A-F]{6}$/i),
     }),
+    wickThickness: z.number().positive().optional(),
+    wickOpacity: z.number().min(0).max(1).optional(),
     animation: z.object({
         enabled: z.boolean(),
         duration: z.number().int().nonnegative().optional(),

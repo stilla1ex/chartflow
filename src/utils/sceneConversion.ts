@@ -64,6 +64,10 @@ export function sceneToProject(scene: SceneDocumentType, projectData: ProjectDat
             upperWick: c.high - Math.max(c.open, c.close),
             lowerWick: Math.min(c.open, c.close) - c.low,
             range: c.high - c.low,
+            colors: c.colors,
+            wickThickness: c.wickThickness,
+            wickOpacity: c.wickOpacity,
+            duration: c.duration,
           }));
         }
 
@@ -138,7 +142,7 @@ export function projectToScene(project: Project, projectId: string, sceneId: str
     candles: project.tracks
       .flatMap((t) => (t.candles ? t.candles : []))
       .map((c) => {
-        const saved = c as typeof c & { duration?: number; colors?: { wick: string; body: string } };
+        const saved = c as typeof c & { duration?: number; colors?: { wick: string; body: string }; wickThickness?: number; wickOpacity?: number };
         return {
           id: c.id,
           open: c.open,
@@ -148,6 +152,8 @@ export function projectToScene(project: Project, projectId: string, sceneId: str
           start: c.timestamp ?? 0,
           duration: saved.duration ?? 600,
           colors: saved.colors ?? { wick: '#E0E0E0', body: '#1A1A1A' },
+          wickThickness: saved.wickThickness,
+          wickOpacity: saved.wickOpacity,
         };
       }),
     drawings: project.tracks
