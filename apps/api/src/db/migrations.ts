@@ -47,6 +47,7 @@ export async function runMigrations(pool: Pool) {
     const migrations = [
       { name: '0001_init', file: 'migrations/0001_init.sql' },
       { name: '0002_fix_pattern_category_enum', file: 'migrations/0002_fix_pattern_category_enum.sql' },
+      { name: '0003_add_styling_settings', file: 'migrations/0003_add_styling_settings.sql' },
     ];
     
     // Run each migration that hasn't been executed yet

@@ -1,5 +1,10 @@
-import { ChartFlowEditor } from '@/src/components/ChartFlowEditor';
+import React from 'react';
+import { DashboardPageClient } from './DashboardPageClient';
+
+export const metadata = {
+  title: 'Dashboard | ChartFlow',
+};
 
 export default function DashboardPage() {
-  return <ChartFlowEditor />;
+  return <DashboardPageClient />;
 }

@@ -1,0 +1,15 @@
+-- Add styling and canvas settings columns
+ALTER TABLE settings
+ADD COLUMN bullish_color VARCHAR(7) NOT NULL DEFAULT '#10B981',
+ADD COLUMN bearish_color VARCHAR(7) NOT NULL DEFAULT '#EF4444',
+ADD COLUMN wick_bullish VARCHAR(7) NOT NULL DEFAULT '#34D399',
+ADD COLUMN wick_bearish VARCHAR(7) NOT NULL DEFAULT '#F87171',
+ADD COLUMN candle_width INTEGER NOT NULL DEFAULT 45,
+ADD COLUMN anim_duration VARCHAR(50) NOT NULL DEFAULT '0.85',
+ADD COLUMN easing_style VARCHAR(255) NOT NULL DEFAULT 'Ease In-Out (Bezier)',
+ADD COLUMN price_axis_precision VARCHAR(255) NOT NULL DEFAULT '5 Decimals (e.g. 1.08200)',
+ADD COLUMN timezone VARCHAR(255) NOT NULL DEFAULT 'UTC / London & NY Highlight',
+ADD COLUMN ohlc_validation BOOLEAN NOT NULL DEFAULT true,
+ADD COLUMN grid_opacity INTEGER NOT NULL DEFAULT 18,
+ADD COLUMN show_grid BOOLEAN NOT NULL DEFAULT false,
+ADD COLUMN timeline_snap_to_grid BOOLEAN NOT NULL DEFAULT true;

@@ -129,6 +129,12 @@ export async function setupProjectRoutes(app: FastifyInstance) {
           details: error.details,
         });
       }
+      if (error instanceof AuthenticationError) {
+        return reply.status(error.statusCode).send({
+          error: error.code,
+          message: error.message,
+        });
+      }
       logger.error('List projects failed', error, { requestId });
       return reply.status(500).send({
         error: 'INTERNAL_ERROR',
@@ -202,6 +208,12 @@ export async function setupProjectRoutes(app: FastifyInstance) {
           details: error.details,
         });
       }
+      if (error instanceof AuthenticationError) {
+        return reply.status(error.statusCode).send({
+          error: error.code,
+          message: error.message,
+        });
+      }
       logger.error('Create project failed', error, { requestId });
       return reply.status(500).send({
         error: 'INTERNAL_ERROR',
@@ -239,6 +251,12 @@ export async function setupProjectRoutes(app: FastifyInstance) {
       });
     } catch (error) {
       if (error instanceof ValidationError || error instanceof NotFoundError) {
+        return reply.status(error.statusCode).send({
+          error: error.code,
+          message: error.message,
+        });
+      }
+      if (error instanceof AuthenticationError) {
         return reply.status(error.statusCode).send({
           error: error.code,
           message: error.message,
@@ -294,6 +312,12 @@ export async function setupProjectRoutes(app: FastifyInstance) {
       });
     } catch (error) {
       if (error instanceof ValidationError || error instanceof NotFoundError) {
+        return reply.status(error.statusCode).send({
+          error: error.code,
+          message: error.message,
+        });
+      }
+      if (error instanceof AuthenticationError) {
         return reply.status(error.statusCode).send({
           error: error.code,
           message: error.message,
@@ -361,6 +385,12 @@ export async function setupProjectRoutes(app: FastifyInstance) {
         data: duplicate,
       });
     } catch (error) {
+      if (error instanceof AuthenticationError) {
+        return reply.status(401).send({
+          error: 'Unauthorized',
+          message: error.message,
+        });
+      }
       logger.error(`[${requestId}] Failed to duplicate project`, error);
       return reply.status(500).send({
         error: 'Internal Server Error',
@@ -406,6 +436,12 @@ export async function setupProjectRoutes(app: FastifyInstance) {
           message: error.message,
         });
       }
+      if (error instanceof AuthenticationError) {
+        return reply.status(error.statusCode).send({
+          error: error.code,
+          message: error.message,
+        });
+      }
       logger.error('Delete project failed', error, { requestId });
       return reply.status(500).send({
         error: 'INTERNAL_ERROR',
@@ -445,6 +481,12 @@ export async function setupProjectRoutes(app: FastifyInstance) {
       return reply.send({ success: true });
     } catch (error) {
       if (error instanceof ValidationError || error instanceof NotFoundError) {
+        return reply.status(error.statusCode).send({
+          error: error.code,
+          message: error.message,
+        });
+      }
+      if (error instanceof AuthenticationError) {
         return reply.status(error.statusCode).send({
           error: error.code,
           message: error.message,
@@ -529,6 +571,12 @@ export async function setupProjectRoutes(app: FastifyInstance) {
           details: error.details,
         });
       }
+      if (error instanceof AuthenticationError) {
+        return reply.status(error.statusCode).send({
+          error: error.code,
+          message: error.message,
+        });
+      }
       if (error instanceof z.ZodError) {
         return reply.status(400).send({
           error: 'VALIDATION_ERROR',
@@ -601,6 +649,12 @@ export async function setupProjectRoutes(app: FastifyInstance) {
           error: error.code,
           message: error.message,
           details: error.details,
+        });
+      }
+      if (error instanceof AuthenticationError) {
+        return reply.status(error.statusCode).send({
+          error: error.code,
+          message: error.message,
         });
       }
       if (error instanceof z.ZodError) {

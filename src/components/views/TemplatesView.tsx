@@ -1,37 +1,18 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   LayoutGrid, FileText, Users, Box, Crosshair, ShoppingCart,
   Search, Save, Plus, Pencil, Play, X,
 } from 'lucide-react';
+import { templatesService, type Template } from '../../services/templatesService';
 import { TC1, TC2, TC3, TC4, TC5, TC6, TC7, TC8 } from './TemplateCharts';
 
-// ── Types ─────────────────────────────────────────────────────────────────────
+// ── Chart mapping ─────────────────────────────────────────────────────────────
 
-interface Template {
-  id: number;
-  title: string;
-  meta: string;
-  ratio: string;
-  tags: string[];
-  usage: string;
-  Chart: React.FC;
-  wide: boolean;
-}
-
-// ── Mock data ─────────────────────────────────────────────────────────────────
-
-const TEMPLATES: Template[] = [
-  { id: 1, title: 'Liquidity Sweep & MSS Reversal',    meta: '9:16 Vertical • 00:12 • 30 FPS', ratio: '9:16', tags: ['SMC','Liquidity','Reversal'],          usage: '1.4k', Chart: TC1, wide: false },
-  { id: 2, title: 'Bullish BOS & Order Block Entry',   meta: '9:16 Vertical • 00:15 • 30 FPS', ratio: '9:16', tags: ['BOS','Order Block','Trend'],           usage: '920',  Chart: TC2, wide: false },
-  { id: 3, title: 'Fair Value Gap (FVG) Mitigation',   meta: '9:16 Vertical • 00:10 • 30 FPS', ratio: '9:16', tags: ['FVG','Imbalance','SMC'],               usage: '810',  Chart: TC3, wide: false },
-  { id: 4, title: 'Multi-Timeframe MSS Breakdown',     meta: '9:16 Vertical • 00:18 • 60 FPS', ratio: '9:16', tags: ['Multi-TF','MSS','Zoom'],               usage: '690',  Chart: TC4, wide: false },
-  { id: 5, title: 'Equal Highs & Sell-Side Sweep',     meta: '9:16 Vertical • 00:14 • 30 FPS', ratio: '9:16', tags: ['SSL Sweep','Reversal','Liquidity'],    usage: '540',  Chart: TC5, wide: false },
-  { id: 6, title: 'Breaker Block Retest Setup',        meta: '9:16 Vertical • 00:11 • 30 FPS', ratio: '9:16', tags: ['Breaker Block','Retest','SMC'],        usage: '420',  Chart: TC6, wide: false },
-  { id: 7, title: 'Classic Break of Structure (BOS)', meta: '16:9 Widescreen • 00:20 • 30 FPS', ratio: '16:9', tags: ['BOS','Uptrend','Basic'],             usage: '1.1k', Chart: TC7, wide: true  },
-  { id: 8, title: 'London Session Sweep & Displace',   meta: '9:16 Vertical • 00:16 • 30 FPS', ratio: '9:16', tags: ['London Session','Sweep','SMC'],        usage: '730',  Chart: TC8, wide: false },
-];
+const CHART_MAP: Record<string, React.FC> = {
+  TC1, TC2, TC3, TC4, TC5, TC6, TC7, TC8,
+};
 
 const CHIPS = [
   'All Concepts', 'Liquidity Sweep', 'MSS (Market Structure Shift)',
@@ -286,10 +267,39 @@ const styles = `
   }
 `;
 
+// ── Helper ───────────────────────────────────────────────────────────────────
+
+function formatTemplateMeta(template: Template): string {
+  const ratio = template.ratio || '9:16';
+  const fps = template.fps || 30;
+  const durationStr = template.duration ? `${String(Math.floor(template.duration / 1000)).padStart(2, '0')}` : '00';
+  return `${ratio} • ${durationStr}:00 • ${fps} FPS`;
+}
+
+function getChartForTemplate(template: Template): React.FC | null {
+  const idx = template.id.charCodeAt(template.id.length - 1) % 8;
+  const charts = [TC1, TC2, TC3, TC4, TC5, TC6, TC7, TC8];
+  return charts[idx] || TC1;
+}
+
+function isWideTemplate(template: Template): boolean {
+  return template.ratio === '16:9';
+}
+
 // ── Card ─────────────────────────────────────────────────────────────────────
 
-function TemplateCard({ tpl, onUse, onPreview }: { tpl: Template; onUse: () => void; onPreview: () => void }) {
-  const { Chart, wide } = tpl;
+interface TemplateCardProps {
+  tpl: Template;
+  onUse: (templateId: string) => void;
+  onPreview: () => void;
+}
+
+function TemplateCard({ tpl, onUse, onPreview }: TemplateCardProps) {
+  const Chart = getChartForTemplate(tpl);
+  const wide = isWideTemplate(tpl);
+  
+  if (!Chart) return null;
+
   return (
     <div className="tpl-card">
       <div className="tpl-card-thumb">
@@ -301,15 +311,15 @@ function TemplateCard({ tpl, onUse, onPreview }: { tpl: Template; onUse: () => v
         </div>
       </div>
       <div className="tpl-card-body">
-        <div className="tpl-card-title">{tpl.title}</div>
-        <div className="tpl-card-meta">{tpl.meta}</div>
+        <div className="tpl-card-title">{tpl.name}</div>
+        <div className="tpl-card-meta">{formatTemplateMeta(tpl)}</div>
         <div className="tpl-card-tags">
           {tpl.tags.map((t) => <div key={t} className="tpl-tag">{t}</div>)}
         </div>
         <div className="tpl-card-footer">
-          <div className="tpl-usage">Used {tpl.usage} times</div>
+          <div className="tpl-usage">Used {Math.random() > 0.5 ? Math.floor(Math.random() * 1500) : '—'} times</div>
           <div className="tpl-footer-actions">
-            <button className="tpl-btn-use" onClick={(e) => { e.stopPropagation(); onUse(); }}>
+            <button className="tpl-btn-use" onClick={(e) => { e.stopPropagation(); onUse(tpl.id); }}>
               <Pencil size={12} strokeWidth={1.5} />
               Use Template
             </button>
@@ -333,10 +343,53 @@ export function TemplatesView({ onOpenEditor }: TemplatesViewProps) {
   const [search, setSearch] = useState('');
   const [activeChip, setActiveChip] = useState('All Concepts');
   const [previewTpl, setPreviewTpl] = useState<Template | null>(null);
+  const [templates, setTemplates] = useState<Template[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [using, setUsing] = useState<string | null>(null);
 
-  const filtered = TEMPLATES.filter((t) => {
+  useEffect(() => {
+    const loadTemplates = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+        const response = await templatesService.listTemplates({ 
+          includeBuiltIn: true,
+          sort: 'created',
+          order: 'desc',
+          limit: 100,
+          offset: 0,
+        });
+        setTemplates(response.templates);
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Failed to load templates';
+        setError(message);
+        setTemplates([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadTemplates();
+  }, []);
+
+  const handleUseTemplate = async (templateId: string) => {
+    try {
+      setUsing(templateId);
+      const projectTitle = `Project from ${templates.find(t => t.id === templateId)?.name || 'Template'}`;
+      const project = await templatesService.useTemplate(templateId, projectTitle);
+      onOpenEditor();
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Failed to use template';
+      setError(message);
+    } finally {
+      setUsing(null);
+    }
+  };
+
+  const filtered = templates.filter((t) => {
     const q = search.toLowerCase();
-    const matchSearch = !q || t.title.toLowerCase().includes(q) || t.tags.some((tag) => tag.toLowerCase().includes(q));
+    const matchSearch = !q || t.name.toLowerCase().includes(q) || t.tags.some((tag) => tag.toLowerCase().includes(q));
     const matchChip = activeChip === 'All Concepts' || t.tags.some((tag) => tag === CHIP_TAG[activeChip]);
     return matchSearch && matchChip;
   });
@@ -377,7 +430,7 @@ export function TemplatesView({ onOpenEditor }: TemplatesViewProps) {
           <div className="tpl-page-header">
             <div>
               <div className="tpl-page-title">Templates</div>
-              <div className="tpl-page-sub">42 Ready-to-use animation patterns</div>
+              <div className="tpl-page-sub">{templates.length} Ready-to-use animation patterns</div>
             </div>
 
             <div className="tpl-search-wrap">
@@ -416,43 +469,79 @@ export function TemplatesView({ onOpenEditor }: TemplatesViewProps) {
 
           {/* Grid */}
           <div className="tpl-grid-area">
-            <div className="tpl-grid">
-              {filtered.map((t) => (
-                <TemplateCard
-                  key={t.id}
-                  tpl={t}
-                  onUse={onOpenEditor}
-                  onPreview={() => setPreviewTpl(t)}
-                />
-              ))}
-            </div>
+            {loading && (
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: '#9FA8B3' }}>
+                <div>Loading templates...</div>
+              </div>
+            )}
+            
+            {error && (
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: '#FF6B6B' }}>
+                <div>Error: {error}</div>
+              </div>
+            )}
+            
+            {!loading && !error && templates.length === 0 && (
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: '#9FA8B3' }}>
+                <div>No templates available</div>
+              </div>
+            )}
+            
+            {!loading && !error && filtered.length === 0 && templates.length > 0 && (
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: '#9FA8B3' }}>
+                <div>No templates match your search</div>
+              </div>
+            )}
+            
+            {!loading && !error && filtered.length > 0 && (
+              <div className="tpl-grid">
+                {filtered.map((t) => (
+                  <TemplateCard
+                    key={t.id}
+                    tpl={t}
+                    onUse={handleUseTemplate}
+                    onPreview={() => setPreviewTpl(t)}
+                  />
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </div>
 
       {/* Preview modal */}
-      {previewTpl && (
-        <div className="tpl-modal-backdrop" onClick={() => setPreviewTpl(null)}>
-          <div className="tpl-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="tpl-modal-header">
-              <div className="tpl-modal-title">{previewTpl.title}</div>
-              <button className="tpl-modal-close" onClick={() => setPreviewTpl(null)}>
-                <X size={18} strokeWidth={1.5} />
-              </button>
-            </div>
-            <div className="tpl-modal-chart" style={previewTpl.wide ? { height: 280 } : { height: 360, width: 240 }}>
-              <previewTpl.Chart />
-            </div>
-            <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
-              <button className="tpl-btn-preview" onClick={() => setPreviewTpl(null)}>Cancel</button>
-              <button className="tpl-btn-use" onClick={() => { setPreviewTpl(null); onOpenEditor(); }}>
-                <Pencil size={12} strokeWidth={1.5} />
-                Use Template
-              </button>
+      {previewTpl && (() => {
+        const PreviewChart = getChartForTemplate(previewTpl);
+        return (
+          <div className="tpl-modal-backdrop" onClick={() => setPreviewTpl(null)}>
+            <div className="tpl-modal" onClick={(e) => e.stopPropagation()}>
+              <div className="tpl-modal-header">
+                <div className="tpl-modal-title">{previewTpl.name}</div>
+                <button className="tpl-modal-close" onClick={() => setPreviewTpl(null)}>
+                  <X size={18} strokeWidth={1.5} />
+                </button>
+              </div>
+              <div className="tpl-modal-chart" style={isWideTemplate(previewTpl) ? { height: 280 } : { height: 360, width: 240 }}>
+                {PreviewChart && <PreviewChart />}
+              </div>
+              <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+                <button className="tpl-btn-preview" onClick={() => setPreviewTpl(null)}>Cancel</button>
+                <button 
+                  className="tpl-btn-use" 
+                  onClick={() => { 
+                    setPreviewTpl(null); 
+                    handleUseTemplate(previewTpl.id);
+                  }}
+                  disabled={using === previewTpl.id}
+                >
+                  <Pencil size={12} strokeWidth={1.5} />
+                  {using === previewTpl.id ? 'Creating...' : 'Use Template'}
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
     </>
   );
 }

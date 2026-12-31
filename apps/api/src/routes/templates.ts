@@ -1,5 +1,5 @@
 import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
-import { eq, and, or, ilike, isNull, desc, asc } from 'drizzle-orm';
+import { eq, and, or, ilike, isNull, desc, asc, sql } from 'drizzle-orm';
 import {
   CreateTemplateSchema,
   UpdateTemplateSchema,
@@ -45,29 +45,49 @@ export async function setupTemplateRoutes(app: FastifyInstance) {
     
     try {
       const { workspaceId } = await getAuthContext(request, reply);
-      const params = ListTemplatesSchema.parse(request.query);
+      
+      // Parse and coerce query parameters manually since fastify returns them as strings
+      const rawParams = request.query as Record<string, string | string[] | undefined>;
+      
+      // Convert string arrays to single values
+      const queryObject: Record<string, string | number | boolean | undefined> = {
+        sort: Array.isArray(rawParams.sort) ? rawParams.sort[0] : rawParams.sort,
+        order: Array.isArray(rawParams.order) ? rawParams.order[0] : rawParams.order,
+        search: Array.isArray(rawParams.search) ? rawParams.search[0] : rawParams.search,
+        ratio: Array.isArray(rawParams.ratio) ? rawParams.ratio[0] : rawParams.ratio,
+        limit: rawParams.limit ? (Array.isArray(rawParams.limit) ? rawParams.limit[0] : rawParams.limit) : undefined,
+        offset: rawParams.offset ? (Array.isArray(rawParams.offset) ? rawParams.offset[0] : rawParams.offset) : undefined,
+        includeBuiltIn: rawParams.includeBuiltIn ? (Array.isArray(rawParams.includeBuiltIn) ? rawParams.includeBuiltIn[0] : rawParams.includeBuiltIn) : undefined,
+      };
+
+      // Convert numeric strings
+      if (queryObject.limit) queryObject.limit = parseInt(queryObject.limit as string, 10);
+      if (queryObject.offset) queryObject.offset = parseInt(queryObject.offset as string, 10);
+      if (queryObject.includeBuiltIn) queryObject.includeBuiltIn = queryObject.includeBuiltIn === 'true';
+
+      const params = ListTemplatesSchema.parse(queryObject);
       
       const db = getDbFromRequest(request);
 
-      // Build query conditions
-      const conditions: ReturnType<typeof and>[] = [and(isNull(schema.templates.deletedAt))];
+      // Build query conditions array
+      const conditionsArray: any[] = [isNull(schema.templates.deletedAt)];
 
       // Filter by workspace (include built-in if requested)
       if (params.includeBuiltIn) {
-        conditions.push(
+        conditionsArray.push(
           or(
             eq(schema.templates.workspaceId, workspaceId),
             isNull(schema.templates.workspaceId)
           )
         );
       } else {
-        conditions.push(eq(schema.templates.workspaceId, workspaceId));
+        conditionsArray.push(eq(schema.templates.workspaceId, workspaceId));
       }
 
       // Filter by search
       if (params.search) {
         const searchTerm = `%${params.search}%`;
-        conditions.push(
+        conditionsArray.push(
           or(
             ilike(schema.templates.name, searchTerm),
             ilike(schema.templates.description, searchTerm)
@@ -77,23 +97,25 @@ export async function setupTemplateRoutes(app: FastifyInstance) {
 
       // Filter by ratio
       if (params.ratio) {
-        conditions.push(eq(schema.templates.ratio, params.ratio));
+        conditionsArray.push(eq(schema.templates.ratio, params.ratio));
       }
+
+      // Combine all conditions
+      const whereClause = and(...conditionsArray);
 
       // Count total
       const countResult = await db
-        .select({ count: schema.templates.id })
+        .select({ count: sql<number>`cast(count(*) as int)` })
         .from(schema.templates)
-        .where(and(...conditions))
-        .limit(1);
+        .where(whereClause);
       
-      const total = countResult[0]?.count ? 1 : 0;
+      const total = countResult[0]?.count ?? 0;
 
       // Get paginated results
       const templates = await db
         .select()
         .from(schema.templates)
-        .where(and(...conditions))
+        .where(whereClause)
         .orderBy(
           params.order === 'asc'
             ? asc(params.sort === 'name' 
@@ -122,13 +144,23 @@ export async function setupTemplateRoutes(app: FastifyInstance) {
         },
       });
     } catch (error) {
-      logger.error(`[${requestId}] Failed to list templates`, error);
       if (error instanceof ValidationError) {
+        logger.warn(`[${requestId}] Validation error: ${error.message}`);
         return reply.status(400).send({ error: 'Validation Error', message: error.message });
       }
       if (error instanceof AuthenticationError) {
+        logger.warn(`[${requestId}] Authentication error: ${error.message}`);
         return reply.status(401).send({ error: 'Unauthorized', message: error.message });
       }
+      // Handle Zod validation errors from schema parsing
+      if (error instanceof Error && error.name === 'ZodError') {
+        logger.warn(`[${requestId}] Zod validation error`);
+        return reply.status(400).send({ 
+          error: 'VALIDATION_ERROR', 
+          message: 'Invalid request parameters' 
+        });
+      }
+      logger.error(`[${requestId}] Failed to list templates`, error);
       return reply.status(500).send({ error: 'Internal Server Error', message: 'Failed to list templates' });
     }
   });

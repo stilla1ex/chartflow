@@ -38,6 +38,9 @@ const styles = `
     -webkit-font-smoothing: antialiased;
     flex-shrink: 0;
     gap: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
   }
 
   .topnav-brand {

@@ -274,8 +274,8 @@ export const ListProjectsSchema = z.object({
     ratio: z.enum(['16:9', '9:16', '1:1', '4:5', 'custom']).optional(),
     sort: z.enum(['name', 'created', 'updated']).default('updated'),
     order: z.enum(['asc', 'desc']).default('desc'),
-    limit: z.number().int().min(1).max(100).default(20),
-    offset: z.number().int().nonnegative().default(0),
+    limit: z.coerce.number().int().min(1).max(100).default(20),
+    offset: z.coerce.number().int().nonnegative().default(0),
 });
 export const SaveSceneSchema = z.object({
     scene: SceneDocumentSchema,
@@ -304,9 +304,9 @@ export const ListTemplatesSchema = z.object({
     ratio: z.enum(['16:9', '9:16', '1:1', '4:5', 'custom']).optional(),
     sort: z.enum(['name', 'created', 'updated']).default('updated'),
     order: z.enum(['asc', 'desc']).default('desc'),
-    limit: z.number().int().min(1).max(100).default(20),
-    offset: z.number().int().nonnegative().default(0),
-    includeBuiltIn: z.boolean().default(true),
+    limit: z.coerce.number().int().min(1).max(100).default(20),
+    offset: z.coerce.number().int().nonnegative().default(0),
+    includeBuiltIn: z.coerce.boolean().default(true),
 });
 export const SaveProjectAsTemplateSchema = z.object({
     projectId: z.string().uuid(),
@@ -339,9 +339,9 @@ export const ListPatternsSchema = z.object({
     search: z.string().optional(),
     sort: z.enum(['name', 'created', 'updated']).default('created'),
     order: z.enum(['asc', 'desc']).default('desc'),
-    limit: z.number().int().min(1).max(100).default(20),
-    offset: z.number().int().nonnegative().default(0),
-    includeBuiltIn: z.boolean().default(true),
+    limit: z.coerce.number().int().min(1).max(100).default(20),
+    offset: z.coerce.number().int().nonnegative().default(0),
+    includeBuiltIn: z.coerce.boolean().default(true),
 });
 export const InsertPatternIntoProjectSchema = z.object({
     projectId: z.string().uuid(),
@@ -367,6 +367,19 @@ export const SettingsSchema = z.object({
     gridSize: z.number().int().min(5).max(100).default(20),
     snapEnabled: z.boolean().default(true),
     snapDistance: z.number().int().min(1).max(50).default(10),
+    bullishColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/).default('#10B981'),
+    bearishColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/).default('#EF4444'),
+    wickBullish: z.string().regex(/^#[0-9A-Fa-f]{6}$/).default('#34D399'),
+    wickBearish: z.string().regex(/^#[0-9A-Fa-f]{6}$/).default('#F87171'),
+    candleWidth: z.number().int().min(0).max(100).default(45),
+    animDuration: z.string().default('0.85'),
+    easingStyle: z.enum(['Linear', 'Ease In (Quad)', 'Ease Out (Quad)', 'Ease In-Out (Bezier)']).default('Ease In-Out (Bezier)'),
+    priceAxisPrecision: z.enum(['2 Decimals (e.g. 1.08)', '4 Decimals (e.g. 1.0820)', '5 Decimals (e.g. 1.08200)']).default('5 Decimals (e.g. 1.08200)'),
+    timezone: z.enum(['UTC / No Shading', 'UTC / London & NY Highlight', 'UTC / Asia & London', 'UTC / All Sessions']).default('UTC / London & NY Highlight'),
+    ohlcValidation: z.boolean().default(true),
+    gridOpacity: z.number().int().min(0).max(100).default(18),
+    showGrid: z.boolean().default(false),
+    timelineSnapToGrid: z.boolean().default(true),
     preferences: z.record(z.any()).default({}),
 });
 export const UpdateSettingsSchema = SettingsSchema.partial();

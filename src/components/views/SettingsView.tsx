@@ -1,10 +1,13 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   Settings, Grid3X3, ChartCandlestick, Download, Keyboard,
   Volume2, Database, ChevronDown, Link, RotateCcw, Save,
 } from 'lucide-react';
+import { settingsService } from '../../services/settingsService';
+import { type Settings as SettingsType } from '@chartflow/shared';
 
 // ── Styles ────────────────────────────────────────────────────────────────────
 
@@ -137,6 +140,7 @@ const css = `
     transition: background 150ms; white-space: nowrap;
   }
   .stg-btn-outlined:hover { background: #182028; }
+  .stg-btn-outlined:disabled { opacity: 0.5; cursor: not-allowed; }
 
   .stg-btn-primary {
     display: flex; align-items: center; gap: 7px;
@@ -147,6 +151,7 @@ const css = `
     transition: filter 150ms; white-space: nowrap;
   }
   .stg-btn-primary:hover { filter: brightness(1.08); }
+  .stg-btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
 
   /* ── Scroll area ── */
   .stg-scroll {
@@ -161,6 +166,13 @@ const css = `
   .stg-scroll::-webkit-scrollbar { width: 5px; }
   .stg-scroll::-webkit-scrollbar-track { background: transparent; }
   .stg-scroll::-webkit-scrollbar-thumb { background: #262F3B; border-radius: 3px; }
+
+  .stg-state-message {
+    padding: 12px 16px; border-radius: 6px; font-size: 13px;
+  }
+  .stg-state-loading { background: #1A242C; color: #9FA8B3; }
+  .stg-state-error { background: rgba(255, 107, 107, 0.1); color: #FF6B6B; }
+  .stg-state-success { background: rgba(33, 167, 124, 0.1); color: #21A77C; }
 
   /* ── Cards ── */
   .stg-card {
@@ -288,10 +300,15 @@ const css = `
   .stg-slider {
     appearance: none; -webkit-appearance: none;
     height: 4px; border-radius: 2px; outline: none; cursor: pointer;
+    background: linear-gradient(to right, #C3CAD3 50%, #262F3B 50%);
   }
   .stg-slider::-webkit-slider-thumb {
     appearance: none; width: 14px; height: 14px;
     border-radius: 50%; background: #C3CAD3; cursor: pointer;
+  }
+  .stg-slider::-moz-range-thumb {
+    width: 14px; height: 14px;
+    border-radius: 50%; background: #C3CAD3; cursor: pointer; border: none;
   }
   .stg-slider-marks {
     display: flex; justify-content: space-between;
@@ -306,6 +323,7 @@ const css = `
     transition: border-color 150ms;
   }
   .stg-input:focus { border-color: #3A444F; }
+  .stg-input:read-only { background: #1A222D; color: #77818B; }
 
   /* ── Checkbox ── */
   .stg-checkbox-row { display: flex; align-items: center; gap: 8px; cursor: pointer; }
@@ -346,38 +364,15 @@ const css = `
   }
 `;
 
-// ── Defaults ──────────────────────────────────────────────────────────────────
-
-const DEFAULTS = {
-  autosave: 'Every 2 minutes',
-  fps: '30 FPS (Default)',
-  snapToGrid: true,
-  themeMode: 'Dark (Workstation)',
-  ohlcValidation: true,
-  bullishColor: '#10B981',
-  bearishColor: '#EF4444',
-  wickBullish: '#34D399',
-  wickBearish: '#F87171',
-  candleWidth: 45,
-  animDuration: '0.85',
-  easingStyle: 'Ease In-Out (Bezier)',
-  aspectRatio: '1080×1920 (9:16 Vertical)',
-  gridOpacity: 18,
-  showGrid: false,
-  priceAxisPrecision: '5 Decimals (e.g. 1.08200)',
-  timezone: 'UTC / London & NY Highlight',
-};
-
 // ── Custom Select ─────────────────────────────────────────────────────────────
 
 function CustomSelect({
-  value, options, width, openByDefault = false,
-  onChange, zIndex = 10,
+  value, options, width, onChange, zIndex = 10,
 }: {
   value: string; options: string[]; width: number;
-  openByDefault?: boolean; onChange: (v: string) => void; zIndex?: number;
+  onChange: (v: string) => void; zIndex?: number;
 }) {
-  const [open, setOpen] = useState(openByDefault);
+  const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -422,14 +417,75 @@ interface SettingsViewProps {
 }
 
 export function SettingsView({ onClose }: SettingsViewProps) {
+  const router = useRouter();
   const [activeSection, setActiveSection] = useState('General');
-  const [s, setS] = useState({ ...DEFAULTS });
-  const [dropdownsOpen] = useState(false); // closed by default
+  const [settings, setSettings] = useState<SettingsType | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saveMessage, setSaveMessage] = useState<string | null>(null);
 
-  const set = (key: keyof typeof DEFAULTS, val: any) =>
-    setS(prev => ({ ...prev, [key]: val }));
+  // Load settings on mount
+  useEffect(() => {
+    const loadSettings = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+        const data = await settingsService.getSettings();
+        setSettings(data);
+      } catch (err: any) {
+        if (err?.status === 401) {
+          router.push('/signin');
+          return;
+        }
+        setError(err?.message || 'Failed to load settings');
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadSettings();
+  }, [router]);
 
-  const reset = () => setS({ ...DEFAULTS });
+  const handleSave = async () => {
+    if (!settings) return;
+    try {
+      setSaving(true);
+      setSaveMessage(null);
+      await settingsService.updateSettings(settings);
+      setSaveMessage('Settings saved successfully');
+      setTimeout(() => setSaveMessage(null), 3000);
+    } catch (err: any) {
+      if (err?.status === 401) {
+        router.push('/signin');
+        return;
+      }
+      setError(err?.message || 'Failed to save settings');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleReset = async () => {
+    try {
+      setSaving(true);
+      setError(null);
+      const data = await settingsService.resetSettings();
+      setSettings(data);
+      setSaveMessage('Settings reset to defaults');
+      setTimeout(() => setSaveMessage(null), 3000);
+    } catch (err: any) {
+      if (err?.status === 401) {
+        router.push('/signin');
+        return;
+      }
+      setError(err?.message || 'Failed to reset settings');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const set = (key: keyof SettingsType, val: any) =>
+    setSettings(prev => prev ? { ...prev, [key]: val } : null);
 
   const navItems = [
     { id: 'General',            Icon: Settings },
@@ -498,11 +554,11 @@ export function SettingsView({ onClose }: SettingsViewProps) {
               <div className="stg-header-sub">Configure default workspace preferences, charting rules, and keyboard shortcuts.</div>
             </div>
             <div className="stg-header-actions">
-              <button className="stg-btn-outlined" onClick={reset}>
+              <button className="stg-btn-outlined" onClick={handleReset} disabled={saving || loading || !settings}>
                 <RotateCcw size={14} strokeWidth={1.5} />
                 Reset to Defaults
               </button>
-              <button className="stg-btn-primary">
+              <button className="stg-btn-primary" onClick={handleSave} disabled={saving || loading || !settings}>
                 <Save size={14} strokeWidth={1.5} />
                 Save Changes
               </button>
@@ -512,230 +568,261 @@ export function SettingsView({ onClose }: SettingsViewProps) {
           {/* Scroll area */}
           <div className="stg-scroll">
 
-            {/* ── Card 1: General Preferences ── */}
-            <div className="stg-card">
-              <div className="stg-card-title">General Preferences</div>
-              <div className="stg-row">
-                {/* Autosave */}
-                <div className="stg-field" style={{ width: 370, flexShrink: 0, position: 'relative', zIndex: 20 }}>
-                  <div className="stg-label">Autosave Interval</div>
-                  <CustomSelect
-                    value={s.autosave}
-                    options={['Every 1 minute', 'Every 2 minutes', 'Every 5 minutes']}
-                    width={370}
-                    onChange={v => set('autosave', v)}
-                    zIndex={20}
-                  />
+            {loading && (
+              <div className="stg-state-message stg-state-loading">Loading settings...</div>
+            )}
+
+            {error && (
+              <div className="stg-state-message stg-state-error">{error}</div>
+            )}
+
+            {saveMessage && (
+              <div className="stg-state-message stg-state-success">{saveMessage}</div>
+            )}
+
+            {settings && activeSection === 'General' && (
+              <>
+                {/* ── Card 1: General Preferences ── */}
+                <div className="stg-card">
+                  <div className="stg-card-title">General Preferences</div>
+                  <div className="stg-row">
+                    {/* Autosave */}
+                    <div className="stg-field" style={{ width: 370, flexShrink: 0, position: 'relative', zIndex: 20 }}>
+                      <div className="stg-label">Autosave Interval</div>
+                      <CustomSelect
+                        value={
+                          settings.autoSaveIntervalMs === 60000 ? 'Every 1 minute' :
+                          settings.autoSaveIntervalMs === 120000 ? 'Every 2 minutes' :
+                          settings.autoSaveIntervalMs === 300000 ? 'Every 5 minutes' : 'Every 2 minutes'
+                        }
+                        options={['Every 1 minute', 'Every 2 minutes', 'Every 5 minutes']}
+                        width={370}
+                        onChange={v => set('autoSaveIntervalMs', 
+                          v === 'Every 1 minute' ? 60000 : 
+                          v === 'Every 2 minutes' ? 120000 : 300000
+                        )}
+                        zIndex={20}
+                      />
+                    </div>
+
+                    {/* Frame Rate */}
+                    <div className="stg-field" style={{ flex: 1 }}>
+                      <div className="stg-label">Default Project Frame Rate</div>
+                      <div className="stg-seg">
+                        {[24, 30, 50, 60].map(f => (
+                          <button key={f} className={`stg-seg-btn${settings.defaultFps === f ? ' active' : ''}`}
+                            onClick={() => set('defaultFps', f)}>{f} FPS</button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Theme Mode */}
+                    <div className="stg-field" style={{ flex: 1 }}>
+                      <div className="stg-label">Theme Mode</div>
+                      <div className="stg-seg">
+                        {['Dark (Workstation)', 'True Black', 'High Contrast'].map(t => (
+                          <button key={t} className={`stg-seg-btn${settings.theme === 'dark' && t === 'Dark (Workstation)' ? ' active' : ''}`}
+                            onClick={() => set('theme', t === 'Dark (Workstation)' ? 'dark' : 'light')}>{t}</button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* OHLC Validation */}
+                    <div className="stg-field" style={{ width: 300, flexShrink: 0 }}>
+                      <div className="stg-label">Auto-calculate OHLC Validations</div>
+                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, marginTop: 4 }}>
+                        <div className={`stg-toggle${settings.ohlcValidation ? ' on' : ''}`}
+                          onClick={() => set('ohlcValidation', !settings.ohlcValidation)} style={{ marginTop: 2 }}>
+                          <div className="stg-toggle-knob" />
+                        </div>
+                        <div className="stg-help">Enforce high &gt;= open/close and low &lt;= open/close on manual candle adjustments.</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Timeline snap row */}
+                  <div className="stg-row">
+                    <div className="stg-field" style={{ width: 370, flexShrink: 0 }}>
+                      <div className="stg-label">Timeline Snap-to-Grid</div>
+                      <div className="stg-toggle-row" style={{ marginTop: 2 }}>
+                        <div className={`stg-toggle${settings.timelineSnapToGrid ? ' on' : ''}`}
+                          onClick={() => set('timelineSnapToGrid', !settings.timelineSnapToGrid)}>
+                          <div className="stg-toggle-knob" />
+                        </div>
+                        <span className="stg-toggle-label">Snap timeline clips to grid markers while dragging.</span>
+                      </div>
+                    </div>
+                  </div>
                 </div>
 
-                {/* Frame Rate */}
-                <div className="stg-field" style={{ flex: 1 }}>
-                  <div className="stg-label">Default Project Frame Rate</div>
-                  <div className="stg-seg">
-                    {['24 FPS', '30 FPS (Default)', '50 FPS', '60 FPS'].map(f => (
-                      <button key={f} className={`stg-seg-btn${s.fps === f ? ' active' : ''}`}
-                        onClick={() => set('fps', f)}>{f}</button>
+                {/* ── Card 2: Candle & Styling Defaults ── */}
+                <div className="stg-card">
+                  <div className="stg-card-title">Candle &amp; Styling Defaults</div>
+                  <div className="stg-row" style={{ alignItems: 'flex-end' }}>
+                    {/* Bullish Color */}
+                    <div className="stg-field">
+                      <div className="stg-label">Default Bullish Candle Color</div>
+                      <div className="stg-color-input" style={{ width: 127 }}>
+                        <div className="stg-swatch" style={{ background: settings.bullishColor }} />
+                        <input className="stg-color-hex" value={settings.bullishColor}
+                          onChange={e => set('bullishColor', e.target.value)} />
+                      </div>
+                    </div>
+
+                    {/* Bearish Color */}
+                    <div className="stg-field">
+                      <div className="stg-label">Default Bearish Candle Color</div>
+                      <div className="stg-color-input" style={{ width: 127 }}>
+                        <div className="stg-swatch" style={{ background: settings.bearishColor }} />
+                        <input className="stg-color-hex" value={settings.bearishColor}
+                          onChange={e => set('bearishColor', e.target.value)} />
+                      </div>
+                    </div>
+
+                    {/* Wick Colors */}
+                    <div className="stg-field">
+                      <div className="stg-label">Wick Color (Bullish / Bearish)</div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <div className="stg-color-input" style={{ width: 110 }}>
+                          <div className="stg-swatch" style={{ background: settings.wickBullish }} />
+                          <input className="stg-color-hex" value={settings.wickBullish}
+                            onChange={e => set('wickBullish', e.target.value)} />
+                        </div>
+                        <Link size={14} strokeWidth={1.5} style={{ color: '#77818B', flexShrink: 0 }} />
+                        <div className="stg-color-input" style={{ width: 110 }}>
+                          <div className="stg-swatch" style={{ background: settings.wickBearish }} />
+                          <input className="stg-color-hex" value={settings.wickBearish}
+                            onChange={e => set('wickBearish', e.target.value)} />
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Candle Width Slider */}
+                    <div className="stg-field" style={{ flex: 1 }}>
+                      <div className="stg-label">Default Candle Width</div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                        <div className="stg-slider-wrap" style={{ flex: 1 }}>
+                          <input type="range" className="stg-slider" min={0} max={100} value={settings.candleWidth}
+                            style={{ background: sliderBg(settings.candleWidth) }}
+                            onChange={e => set('candleWidth', +e.target.value)} />
+                          <div className="stg-slider-marks"><span>6px</span><span>24px</span></div>
+                        </div>
+                        <input className="stg-input" value={Math.round(6 + (settings.candleWidth / 100) * 18) + ' px'} readOnly style={{ width: 64 }} />
+                      </div>
+                    </div>
+
+                    {/* Anim Duration */}
+                    <div className="stg-field">
+                      <div className="stg-label">Default Animation Duration</div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <input className="stg-input" value={settings.animDuration + ' s'}
+                          onChange={e => set('animDuration', e.target.value.replace(' s',''))}
+                          style={{ width: 70 }} />
+                        <CustomSelect value={settings.easingStyle}
+                          options={['Linear', 'Ease In (Quad)', 'Ease Out (Quad)', 'Ease In-Out (Bezier)']}
+                          width={191} onChange={v => set('easingStyle', v)} />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* ── Card 3: Canvas & Grid Defaults ── */}
+                <div className="stg-card">
+                  <div className="stg-card-title">Canvas &amp; Grid Defaults</div>
+                  <div className="stg-row" style={{ alignItems: 'flex-start' }}>
+                    {/* Aspect Ratio */}
+                    <div className="stg-field" style={{ width: 370, flexShrink: 0, position: 'relative', zIndex: 15 }}>
+                      <div className="stg-label">Default Aspect Ratio</div>
+                      <CustomSelect value={
+                        settings.defaultRatio === '16:9' ? '1920×1080 (16:9)' :
+                        settings.defaultRatio === '9:16' ? '1080×1920 (9:16 Vertical)' :
+                        settings.defaultRatio === '1:1' ? '1080×1080 (1:1)' : '1920×1080 (16:9)'
+                      }
+                        options={['1920×1080 (16:9)', '1080×1920 (9:16 Vertical)', '1080×1080 (1:1)']}
+                        width={370} onChange={v => set('defaultRatio', 
+                          v === '1920×1080 (16:9)' ? '16:9' :
+                          v === '1080×1920 (9:16 Vertical)' ? '9:16' : '1:1'
+                        )} zIndex={15} />
+                    </div>
+
+                    {/* Grid Opacity */}
+                    <div className="stg-field" style={{ flex: 1 }}>
+                      <div className="stg-label">Grid Line Opacity</div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                        <input type="range" className="stg-slider" min={0} max={100} value={settings.gridOpacity}
+                          style={{ flex: 1, background: sliderBg(settings.gridOpacity) }}
+                          onChange={e => set('gridOpacity', +e.target.value)} />
+                        <input className="stg-input" value={settings.gridOpacity + '%'}
+                          onChange={e => set('gridOpacity', parseInt(e.target.value) || 0)}
+                          style={{ width: 56 }} />
+                      </div>
+                      <div className="stg-checkbox-row" style={{ marginTop: 8 }}
+                        onClick={() => set('showGrid', !settings.showGrid)}>
+                        <div className={`stg-checkbox${settings.showGrid ? ' checked' : ''}`}>
+                          {settings.showGrid && <svg viewBox="0 0 10 10" width="10" height="10"><path d="M2 5l2.5 2.5L8 3" stroke="#fff" strokeWidth="1.5" fill="none" /></svg>}
+                        </div>
+                        <span className="stg-checkbox-lbl">Show Horizontal &amp; Vertical Grid</span>
+                      </div>
+                    </div>
+
+                    {/* Price Axis Precision */}
+                    <div className="stg-field" style={{ width: 368, flexShrink: 0 }}>
+                      <div className="stg-label">Price Axis Precision</div>
+                      <CustomSelect value={settings.priceAxisPrecision}
+                        options={['2 Decimals (e.g. 1.08)', '4 Decimals (e.g. 1.0820)', '5 Decimals (e.g. 1.08200)']}
+                        width={368} onChange={v => set('priceAxisPrecision', v)} />
+                    </div>
+
+                    {/* Timezone */}
+                    <div className="stg-field" style={{ width: 370, flexShrink: 0 }}>
+                      <div className="stg-label">Timezone / Session Shading</div>
+                      <CustomSelect value={settings.timezone}
+                        options={['UTC / No Shading', 'UTC / London & NY Highlight', 'UTC / Asia & London', 'UTC / All Sessions']}
+                        width={370} onChange={v => set('timezone', v)} />
+                    </div>
+                  </div>
+                </div>
+              </>
+            )}
+
+            {activeSection === 'Keyboard Shortcuts' && (
+              <div className="stg-card">
+                <div className="stg-card-title">Keyboard Shortcuts Quick Reference</div>
+                <div className="stg-tables">
+                  {/* Left table */}
+                  <div className="stg-table">
+                    <div className="stg-table-head">
+                      <div className="stg-table-head-cell">Command</div>
+                      <div className="stg-table-head-cell">Shortcut</div>
+                      <div className="stg-table-head-cell">Category</div>
+                    </div>
+                    {leftShortcuts.map(({ cmd, key, cat }) => (
+                      <div key={cmd} className="stg-table-row">
+                        <div className="stg-table-cell cmd">{cmd}</div>
+                        <div className="stg-table-cell"><span className="stg-kbd">{key}</span></div>
+                        <div className="stg-table-cell">{cat}</div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Right table */}
+                  <div className="stg-table">
+                    <div className="stg-table-head">
+                      <div className="stg-table-head-cell">Command</div>
+                      <div className="stg-table-head-cell">Shortcut</div>
+                      <div className="stg-table-head-cell">Category</div>
+                    </div>
+                    {rightShortcuts.map(({ cmd, key, cat }) => (
+                      <div key={cmd} className="stg-table-row">
+                        <div className="stg-table-cell cmd">{cmd}</div>
+                        <div className="stg-table-cell"><span className="stg-kbd">{key}</span></div>
+                        <div className="stg-table-cell">{cat}</div>
+                      </div>
                     ))}
                   </div>
                 </div>
-
-                {/* Theme Mode */}
-                <div className="stg-field" style={{ flex: 1 }}>
-                  <div className="stg-label">Theme Mode</div>
-                  <div className="stg-seg">
-                    {['Dark (Workstation)', 'True Black', 'High Contrast'].map(t => (
-                      <button key={t} className={`stg-seg-btn${s.themeMode === t ? ' active' : ''}`}
-                        onClick={() => set('themeMode', t)}>{t}</button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* OHLC Validation */}
-                <div className="stg-field" style={{ width: 300, flexShrink: 0 }}>
-                  <div className="stg-label">Auto-calculate OHLC Validations</div>
-                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, marginTop: 4 }}>
-                    <div className={`stg-toggle${s.ohlcValidation ? ' on' : ''}`}
-                      onClick={() => set('ohlcValidation', !s.ohlcValidation)} style={{ marginTop: 2 }}>
-                      <div className="stg-toggle-knob" />
-                    </div>
-                    <div className="stg-help">Enforce high &gt;= open/close and low &lt;= open/close on manual candle adjustments.</div>
-                  </div>
-                </div>
               </div>
-
-              {/* Timeline snap row */}
-              <div className="stg-row">
-                <div className="stg-field" style={{ width: 370, flexShrink: 0 }}>
-                  <div className="stg-label">Timeline Snap-to-Grid</div>
-                  <div className="stg-toggle-row" style={{ marginTop: 2 }}>
-                    <div className={`stg-toggle${s.snapToGrid ? ' on' : ''}`}
-                      onClick={() => set('snapToGrid', !s.snapToGrid)}>
-                      <div className="stg-toggle-knob" />
-                    </div>
-                    <span className="stg-toggle-label">Snap timeline clips to grid markers while dragging.</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* ── Card 2: Candle & Styling Defaults ── */}
-            <div className="stg-card">
-              <div className="stg-card-title">Candle &amp; Styling Defaults</div>
-              <div className="stg-row" style={{ alignItems: 'flex-end' }}>
-                {/* Bullish Color */}
-                <div className="stg-field">
-                  <div className="stg-label">Default Bullish Candle Color</div>
-                  <div className="stg-color-input" style={{ width: 127 }}>
-                    <div className="stg-swatch" style={{ background: s.bullishColor }} />
-                    <input className="stg-color-hex" value={s.bullishColor}
-                      onChange={e => set('bullishColor', e.target.value)} />
-                  </div>
-                </div>
-
-                {/* Bearish Color */}
-                <div className="stg-field">
-                  <div className="stg-label">Default Bearish Candle Color</div>
-                  <div className="stg-color-input" style={{ width: 127 }}>
-                    <div className="stg-swatch" style={{ background: s.bearishColor }} />
-                    <input className="stg-color-hex" value={s.bearishColor}
-                      onChange={e => set('bearishColor', e.target.value)} />
-                  </div>
-                </div>
-
-                {/* Wick Colors */}
-                <div className="stg-field">
-                  <div className="stg-label">Wick Color (Bullish / Bearish)</div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <div className="stg-color-input" style={{ width: 110 }}>
-                      <div className="stg-swatch" style={{ background: s.wickBullish }} />
-                      <input className="stg-color-hex" value={s.wickBullish}
-                        onChange={e => set('wickBullish', e.target.value)} />
-                    </div>
-                    <Link size={14} strokeWidth={1.5} style={{ color: '#77818B', flexShrink: 0 }} />
-                    <div className="stg-color-input" style={{ width: 110 }}>
-                      <div className="stg-swatch" style={{ background: s.wickBearish }} />
-                      <input className="stg-color-hex" value={s.wickBearish}
-                        onChange={e => set('wickBearish', e.target.value)} />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Candle Width Slider */}
-                <div className="stg-field" style={{ flex: 1 }}>
-                  <div className="stg-label">Default Candle Width</div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <div className="stg-slider-wrap" style={{ flex: 1 }}>
-                      <input type="range" className="stg-slider" min={0} max={100} value={s.candleWidth}
-                        style={{ width: '100%', background: sliderBg(s.candleWidth) }}
-                        onChange={e => set('candleWidth', +e.target.value)} />
-                      <div className="stg-slider-marks"><span>6px</span><span>24px</span></div>
-                    </div>
-                    <input className="stg-input" value="12 px" readOnly style={{ width: 64 }} />
-                  </div>
-                </div>
-
-                {/* Anim Duration */}
-                <div className="stg-field">
-                  <div className="stg-label">Default Animation Duration</div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <input className="stg-input" value={s.animDuration + ' s'}
-                      onChange={e => set('animDuration', e.target.value.replace(' s',''))}
-                      style={{ width: 70 }} />
-                    <CustomSelect value={s.easingStyle}
-                      options={['Linear', 'Ease In (Quad)', 'Ease Out (Quad)', 'Ease In-Out (Bezier)']}
-                      width={191} onChange={v => set('easingStyle', v)} />
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* ── Card 3: Canvas & Grid Defaults ── */}
-            <div className="stg-card">
-              <div className="stg-card-title">Canvas &amp; Grid Defaults</div>
-              <div className="stg-row" style={{ alignItems: 'flex-start' }}>
-                {/* Aspect Ratio */}
-                <div className="stg-field" style={{ width: 370, flexShrink: 0, position: 'relative', zIndex: 15 }}>
-                  <div className="stg-label">Default Aspect Ratio</div>
-                  <CustomSelect value={s.aspectRatio}
-                    options={['1920×1080 (16:9)', '1080×1920 (9:16 Vertical)', '1080×1080 (1:1)']}
-                    width={370} onChange={v => set('aspectRatio', v)} zIndex={15} />
-                </div>
-
-                {/* Grid Opacity */}
-                <div className="stg-field" style={{ flex: 1 }}>
-                  <div className="stg-label">Grid Line Opacity</div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <input type="range" className="stg-slider" min={0} max={100} value={s.gridOpacity}
-                      style={{ flex: 1, background: sliderBg(s.gridOpacity) }}
-                      onChange={e => set('gridOpacity', +e.target.value)} />
-                    <input className="stg-input" value={s.gridOpacity + '%'}
-                      onChange={e => set('gridOpacity', parseInt(e.target.value) || 0)}
-                      style={{ width: 56 }} />
-                  </div>
-                  <div className="stg-checkbox-row" style={{ marginTop: 8 }}
-                    onClick={() => set('showGrid', !s.showGrid)}>
-                    <div className={`stg-checkbox${s.showGrid ? ' checked' : ''}`}>
-                      {s.showGrid && <svg viewBox="0 0 10 10" width="10" height="10"><path d="M2 5l2.5 2.5L8 3" stroke="#fff" strokeWidth="1.5" fill="none" /></svg>}
-                    </div>
-                    <span className="stg-checkbox-lbl">Show Horizontal &amp; Vertical Grid</span>
-                  </div>
-                </div>
-
-                {/* Price Axis Precision */}
-                <div className="stg-field" style={{ width: 368, flexShrink: 0 }}>
-                  <div className="stg-label">Price Axis Precision</div>
-                  <CustomSelect value={s.priceAxisPrecision}
-                    options={['2 Decimals (e.g. 1.08)', '4 Decimals (e.g. 1.0820)', '5 Decimals (e.g. 1.08200)']}
-                    width={368} onChange={v => set('priceAxisPrecision', v)} />
-                </div>
-
-                {/* Timezone */}
-                <div className="stg-field" style={{ width: 370, flexShrink: 0 }}>
-                  <div className="stg-label">Timezone / Session Shading</div>
-                  <CustomSelect value={s.timezone}
-                    options={['UTC / No Shading', 'UTC / London & NY Highlight', 'UTC / Asia & London', 'UTC / All Sessions']}
-                    width={370} onChange={v => set('timezone', v)} />
-                </div>
-              </div>
-            </div>
-
-            {/* ── Card 4: Keyboard Shortcuts ── */}
-            <div className="stg-card">
-              <div className="stg-card-title">Keyboard Shortcuts Quick Reference</div>
-              <div className="stg-tables">
-                {/* Left table */}
-                <div className="stg-table">
-                  <div className="stg-table-head">
-                    <div className="stg-table-head-cell">Command</div>
-                    <div className="stg-table-head-cell">Shortcut</div>
-                    <div className="stg-table-head-cell">Category</div>
-                  </div>
-                  {leftShortcuts.map(({ cmd, key, cat }) => (
-                    <div key={cmd} className="stg-table-row">
-                      <div className="stg-table-cell cmd">{cmd}</div>
-                      <div className="stg-table-cell"><span className="stg-kbd">{key}</span></div>
-                      <div className="stg-table-cell">{cat}</div>
-                    </div>
-                  ))}
-                </div>
-
-                {/* Right table */}
-                <div className="stg-table">
-                  <div className="stg-table-head">
-                    <div className="stg-table-head-cell">Command</div>
-                    <div className="stg-table-head-cell">Shortcut</div>
-                    <div className="stg-table-head-cell">Category</div>
-                  </div>
-                  {rightShortcuts.map(({ cmd, key, cat }) => (
-                    <div key={cmd} className="stg-table-row">
-                      <div className="stg-table-cell cmd">{cmd}</div>
-                      <div className="stg-table-cell"><span className="stg-kbd">{key}</span></div>
-                      <div className="stg-table-cell">{cat}</div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
+            )}
 
           </div>
         </div>
