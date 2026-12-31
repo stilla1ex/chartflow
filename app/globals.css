@@ -1,0 +1,533 @@
+@import "tailwindcss";
+
+:root {
+  /* ChartFlow Dark Workstation Theme */
+  
+  /* Surface Hierarchy */
+  --color-canvas-stage: #0B0E14;           /* Deepest - chart background */
+  --color-app-chrome: #0E1117;             /* App chrome - panels, sidebar, header */
+  --color-elevated: #161A23;               /* Elevated - buttons, inputs, cards */
+  --color-border: #242B35;                 /* Borders & dividers */
+  
+  /* Text Colors */
+  --color-text-primary: #F3F4F6;           /* Primary text - headings, labels */
+  --color-text-muted: #9CA3AF;             /* Muted text - secondary labels */
+  
+  /* Trading Accents */
+  --color-bullish: #10B981;                /* Bullish - positive, reward zones */
+  --color-bearish-body: #EF4444;           /* Bearish body */
+  --color-bearish-wick: #F87171;           /* Bearish wicks */
+  
+  /* Typography */
+  --font-brand: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-ui:    'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono:  'JetBrains Mono', 'Menlo', 'Monaco', 'Courier New', monospace;
+  
+  /* Spacing */
+  --space-xs: 2px;
+  --space-sm: 4px;
+  --space-md: 6px;
+  --space-lg: 8px;
+  --space-xl: 12px;
+  
+  /* Legacy compat */
+  --color-black: #0B0E14;
+  --color-white: #F3F4F6;
+}
+
+@theme inline {
+  --color-background: var(--color-canvas-stage);
+  --color-foreground: var(--color-text-primary);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+* {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--color-canvas-stage);
+  color: var(--color-text-primary);
+  font-family: var(--font-ui);
+  height: 100%;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.3px;
+}
+
+/* Typography */
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-brand);
+  letter-spacing: -0.5px;
+}
+
+/* All form elements inherit Inter */
+input, button, select, textarea {
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Monospace for numeric/code elements */
+.mono,
+[data-mono],
+.font-mono {
+  font-family: var(--font-mono) !important;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-app-chrome);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-elevated);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-border);
+}
+
+/* Input and button defaults */
+input, button, select, textarea {
+  font-variant-numeric: tabular-nums;
+}
+
+input, select, textarea {
+  background-color: var(--color-elevated);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border);
+  padding: 6px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+}
+
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: var(--color-text-primary);
+  box-shadow: 0 0 0 1px var(--color-text-primary);
+}
+
+button {
+  cursor: pointer;
+  background-color: var(--color-elevated);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border);
+  padding: 6px 12px;
+  border-radius: 4px;
+  font-weight: 500;
+  font-size: 11px;
+  transition: all 0.15s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+button:hover {
+  background-color: var(--color-text-primary);
+  color: var(--color-canvas-stage);
+}
+
+button:active {
+  opacity: 0.8;
+}
+
+button:disabled {
+  background-color: var(--color-elevated);
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+
+/* Responsive Design System */
+
+/* Mobile First Approach */
+html, body {
+  -webkit-text-size-adjust: 100%;
+  -ms-text-size-adjust: 100%;
+}
+
+/* Ensure max-width containers work properly */
+.wrap {
+  width: min(1140px, 92vw);
+  margin: 0 auto;
+  padding-left: 1rem;
+  padding-right: 1rem;
+}
+
+/* Tablet: 640px and up */
+@media (min-width: 640px) {
+  .wrap {
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+  }
+  
+  h1 {
+    font-size: clamp(1.875rem, 4vw, 3rem);
+  }
+}
+
+/* Small screens (mobile portrait): up to 639px */
+@media (max-width: 639px) {
+  html, body {
+    font-size: 14px;
+  }
+  
+  .wrap {
+    width: 100%;
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+  
+  /* Navigation */
+  header {
+    height: 56px;
+  }
+  
+  .nav-links,
+  .brand-sub {
+    display: none !important;
+  }
+  
+  .nav-auth {
+    gap: 6px;
+  }
+  
+  .btn-ghost,
+  .btn-green {
+    height: 32px;
+    padding: 0 10px;
+    font-size: 0.75rem;
+  }
+  
+  /* Hero Section */
+  h1 {
+    font-size: clamp(1.5rem, 5vw, 2.5rem);
+    margin-bottom: 12px;
+  }
+  
+  .hero-sub {
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    max-width: 100%;
+    margin-bottom: 16px;
+  }
+  
+  .hero-actions {
+    flex-direction: column;
+    gap: 8px;
+  }
+  
+  .cta-primary,
+  .cta-secondary {
+    width: 100%;
+    height: 40px;
+    padding: 0 12px;
+    font-size: 0.875rem;
+    justify-content: center;
+  }
+  
+  /* Mockup */
+  .mockup-shell {
+    max-width: 100%;
+    margin: 0 auto 20px;
+    padding: 8px;
+  }
+  
+  .mockup-grid {
+    grid-template-columns: 100px 1fr 100px;
+    gap: 6px;
+    min-height: 200px;
+    padding: 8px;
+  }
+  
+  .mock-col {
+    padding: 6px;
+  }
+  
+  .pin {
+    position: static !important;
+    margin-bottom: 4px;
+    font-size: 0.7rem;
+    padding: 4px 8px;
+  }
+  
+  /* Logos */
+  .logos-list {
+    gap: 16px;
+    font-size: 0.8rem;
+  }
+  
+  .logos-list span small {
+    font-size: 0.65rem;
+  }
+  
+  /* 3 Pillars */
+  .pillars-band {
+    padding: 32px 0 24px;
+  }
+  
+  .pillars-heading {
+    font-size: 1.25rem;
+    margin-bottom: 16px;
+  }
+  
+  .pillars-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  
+  .pillar-card {
+    padding: 16px;
+  }
+  
+  .pillar-card h3 {
+    font-size: 0.95rem;
+  }
+  
+  .pillar-card p {
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+  
+  /* Engine Section */
+  .engine-band {
+    padding: 36px 0 32px;
+  }
+  
+  .band-title {
+    font-size: 1.5rem;
+    margin-bottom: 20px;
+  }
+  
+  .engine-hero-card {
+    grid-template-columns: 1fr;
+    gap: 16px;
+    padding: 16px;
+  }
+  
+  .engine-hero-card h3 {
+    font-size: 1.25rem;
+    line-height: 1.2;
+    margin-bottom: 8px;
+  }
+  
+  .engine-hero-card p {
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+  
+  .sub-cards {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  
+  .sub-card {
+    padding: 14px;
+  }
+  
+  .sub-preview {
+    height: 120px;
+  }
+  
+  .sub-card h4 {
+    font-size: 0.95rem;
+  }
+  
+  .sub-card p {
+    font-size: 0.8rem;
+  }
+  
+  /* Testimonials */
+  .testimonials-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  
+  .t-card {
+    padding: 14px;
+  }
+  
+  .t-name {
+    font-size: 0.9rem;
+  }
+  
+  .t-role {
+    font-size: 0.75rem;
+  }
+  
+  .t-quote {
+    font-size: 0.8rem;
+    line-height: 1.5;
+  }
+  
+  .metrics-line {
+    font-size: 0.8rem;
+  }
+  
+  /* Closing CTA */
+  .closing-band {
+    padding: 32px 0;
+  }
+  
+  .closing-band h2 {
+    font-size: 1.5rem;
+    margin-bottom: 8px;
+  }
+  
+  .closing-band p {
+    font-size: 0.875rem;
+  }
+  
+  /* Footer */
+  footer {
+    padding: 32px 0 24px;
+  }
+  
+  .footer-top {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  
+  .footer-col h4 {
+    margin-bottom: 8px;
+  }
+  
+  .footer-col ul {
+    gap: 6px;
+  }
+  
+  .footer-col a {
+    font-size: 0.8rem;
+  }
+}
+
+/* Tablet: 640px to 1024px */
+@media (min-width: 640px) and (max-width: 1024px) {
+  .wrap {
+    width: min(100vw, 95%);
+    margin: 0 auto;
+    padding: 0 1.5rem;
+  }
+  
+  h1 {
+    font-size: clamp(2rem, 4.5vw, 2.8rem);
+  }
+  
+  .hero-sub {
+    max-width: 100%;
+    font-size: 1rem;
+  }
+  
+  .mockup-grid {
+    grid-template-columns: 100px 1fr 100px;
+    gap: 8px;
+  }
+  
+  .pillars-heading {
+    font-size: 1.35rem;
+  }
+  
+  .band-title {
+    font-size: 1.6rem;
+  }
+  
+  .engine-hero-card {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  
+  .sub-cards {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  
+  .testimonials-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  
+  .footer-top {
+    grid-template-columns: 1.2fr 1fr 1fr;
+    gap: 24px;
+  }
+}
+
+/* Large screens: 1025px and up */
+@media (min-width: 1025px) {
+  .wrap {
+    width: min(1140px, 92vw);
+  }
+  
+  .mockup-grid {
+    grid-template-columns: 140px 1fr 130px;
+    gap: 10px;
+  }
+  
+  .pillars-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  
+  .engine-hero-card {
+    grid-template-columns: 1.12fr 1fr;
+  }
+  
+  .sub-cards {
+    grid-template-columns: 1fr 1fr;
+  }
+  
+  .testimonials-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  
+  .footer-top {
+    grid-template-columns: 1.6fr repeat(4, 1fr);
+  }
+}
+
+/* Touch device optimizations */
+@media (hover: none) and (pointer: coarse) {
+  button,
+  a,
+  .pin {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  
+  .nav-links a {
+    padding: 8px 12px;
+  }
+}
+
+/* High DPI displays */
+@media (-webkit-min-device-pixel-ratio: 2), (min-resolution: 192dpi) {
+  * {
+    -webkit-font-smoothing: subpixel-antialiased;
+  }
+}
+
+/* Landscape orientation adjustments */
+@media (orientation: landscape) and (max-height: 500px) {
+  header {
+    height: 48px;
+  }
+  
+  h1 {
+    margin-bottom: 8px;
+  }
+  
+  .hero-actions {
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+}

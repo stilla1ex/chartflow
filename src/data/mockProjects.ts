@@ -1,0 +1,118 @@
+import { ProjectMetadata, ChartFrameSpec } from '../types/ui';
+
+const eurusdFrame: ChartFrameSpec = {
+  width: 1080,
+  height: 1920,
+  aspectRatio: '9:16',
+  priceMin: 1.0800,
+  priceMax: 1.0910,
+  timeStart: '09:00',
+  timeEnd: '14:30',
+};
+
+const xauusdFrame: ChartFrameSpec = {
+  width: 1080,
+  height: 1920,
+  aspectRatio: '9:16',
+  priceMin: 2000,
+  priceMax: 2080,
+  timeStart: '08:00',
+  timeEnd: '17:00',
+};
+
+export const mockProjects: ProjectMetadata[] = [
+  {
+    id: 'proj-001',
+    title: 'EUR/USD Liquidity Sweep & MSS Breakdown',
+    pair: 'EUR/USD',
+    timeframe: '5M',
+    aspectRatio: '9:16',
+    frameSpec: eurusdFrame,
+    createdAt: new Date(Date.now() - 2 * 24 * 3600000),
+    lastEdited: new Date(Date.now() - 1 * 3600000),
+    duration: 12000,
+    fps: 30,
+    status: 'draft',
+    savedAt: new Date(Date.now() - 1 * 3600000),
+    tags: ['liquidity', 'mss', 'london-session'],
+    thumbnail: 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="120" height="160"%3E%3Crect fill="%230B0E14" width="120" height="160"/%3E%3C/svg%3E',
+  },
+  {
+    id: 'proj-002',
+    title: 'XAUUSD BOS Continuation & Order Block Break',
+    pair: 'XAUUSD',
+    timeframe: '15M',
+    aspectRatio: '9:16',
+    frameSpec: xauusdFrame,
+    createdAt: new Date(Date.now() - 5 * 24 * 3600000),
+    lastEdited: new Date(Date.now() - 2 * 3600000),
+    duration: 15000,
+    fps: 30,
+    status: 'draft',
+    tags: ['bos', 'order-block', 'gold'],
+  },
+  {
+    id: 'proj-003',
+    title: 'London Session FVG Hunt',
+    pair: 'EUR/USD',
+    timeframe: '1H',
+    aspectRatio: '16:9',
+    frameSpec: { ...eurusdFrame, width: 1920, height: 1080, aspectRatio: '16:9' },
+    createdAt: new Date(Date.now() - 7 * 24 * 3600000),
+    lastEdited: new Date(Date.now() - 4 * 24 * 3600000),
+    duration: 20000,
+    fps: 30,
+    status: 'published',
+    tags: ['fvg', 'london', 'hourly'],
+  },
+  {
+    id: 'proj-004',
+    title: 'GBP/USD Supply/Demand Analysis',
+    pair: 'GBP/USD',
+    timeframe: '5M',
+    aspectRatio: '1:1',
+    frameSpec: { ...eurusdFrame, width: 1920, height: 1920, aspectRatio: '1:1' },
+    createdAt: new Date(Date.now() - 10 * 24 * 3600000),
+    lastEdited: new Date(Date.now() - 8 * 24 * 3600000),
+    duration: 10000,
+    fps: 30,
+    status: 'published',
+    tags: ['supply-demand', 'technical-analysis'],
+  },
+];
+
+export const templates = [
+  { id: 'tpl-001', name: 'Liquidity Sweep', category: 'patterns', duration: 8000, aspectRatio: '9:16' },
+  { id: 'tpl-002', name: 'Bullish MSS', category: 'structure', duration: 6000, aspectRatio: '9:16' },
+  { id: 'tpl-003', name: 'Bearish MSS', category: 'structure', duration: 6000, aspectRatio: '9:16' },
+  { id: 'tpl-004', name: 'BOS Continuation', category: 'structure', duration: 7000, aspectRatio: '9:16' },
+  { id: 'tpl-005', name: 'Fair Value Gap', category: 'imbalance', duration: 5000, aspectRatio: '9:16' },
+  { id: 'tpl-006', name: 'Order Block Break', category: 'structure', duration: 7000, aspectRatio: '9:16' },
+  { id: 'tpl-007', name: 'Supply & Demand', category: 'zones', duration: 10000, aspectRatio: '16:9' },
+  { id: 'tpl-008', name: 'Consolidation Break', category: 'patterns', duration: 8000, aspectRatio: '1:1' },
+];
+
+// OHLC data for 20+ candles
+export const eurusdCandles = [
+  { o: 1.0810, h: 1.0825, l: 1.0805, c: 1.0820 },
+  { o: 1.0820, h: 1.0835, l: 1.0815, c: 1.0830 },
+  { o: 1.0830, h: 1.0842, l: 1.0825, c: 1.0835 },
+  { o: 1.0835, h: 1.0848, l: 1.0830, c: 1.0845 },
+  { o: 1.0845, h: 1.0855, l: 1.0840, c: 1.0848 },
+  { o: 1.0848, h: 1.0860, l: 1.0842, c: 1.0858 },
+  { o: 1.0858, h: 1.0868, l: 1.0850, c: 1.0865 },
+  { o: 1.0865, h: 1.0872, l: 1.0860, c: 1.0870 },
+  { o: 1.0870, h: 1.0880, l: 1.0865, c: 1.0875 },
+  { o: 1.0875, h: 1.0885, l: 1.0870, c: 1.0880 },
+  { o: 1.0880, h: 1.0890, l: 1.0875, c: 1.0885 },
+  { o: 1.0885, h: 1.0895, l: 1.0880, c: 1.0890 },
+  { o: 1.0890, h: 1.0900, l: 1.0885, c: 1.0895 },
+  { o: 1.0895, h: 1.0905, l: 1.0890, c: 1.0898 },
+  { o: 1.0898, h: 1.0910, l: 1.0890, c: 1.0900 }, // Bearish displacement
+  { o: 1.0900, h: 1.0908, l: 1.0885, c: 1.0890 },
+  { o: 1.0890, h: 1.0898, l: 1.0875, c: 1.0880 },
+  { o: 1.0880, h: 1.0890, l: 1.0870, c: 1.0875 },
+  { o: 1.0875, h: 1.0885, l: 1.0860, c: 1.0870 },
+  { o: 1.0870, h: 1.0880, l: 1.0855, c: 1.0865 },
+  { o: 1.0865, h: 1.0875, l: 1.0850, c: 1.0860 },
+];

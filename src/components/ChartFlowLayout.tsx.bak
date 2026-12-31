@@ -1,0 +1,106 @@
+'use client';
+
+import React, { useState } from 'react';
+import { mockState } from '@/src/data/mockState';
+import { theme } from '@/src/styles/theme';
+import { TopNav } from './TopNav';
+import { ProjectBar } from './ProjectBar';
+import { LeftToolbar } from './LeftToolbar';
+import { CanvasStage } from './CanvasStage';
+import { ChartPreview } from './ChartPreview';
+import { PropertiesPanel } from './PropertiesPanel';
+import { Timeline } from './Timeline';
+
+export function ChartFlowLayout() {
+  const [state, setState] = useState(mockState);
+
+  const handleViewChange = (view: string) => {
+    setState({ ...state, currentView: view as any });
+  };
+
+  const handleToolSelect = (tool: string) => {
+    setState({ ...state, selectedTool: tool });
+  };
+
+  const handlePlayPause = () => {
+    setState({ ...state, isPlaying: !state.isPlaying });
+  };
+
+  const handleSeek = (time: number) => {
+    setState({ ...state, currentTime: time });
+  };
+
+  const handleSpeedChange = (speed: string) => {
+    setState({ ...state, playbackSpeed: speed });
+  };
+
+  const handleTogglePreview = () => {
+    setState({ ...state, showPreview: !state.showPreview });
+  };
+
+  return (
+    <div
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        height: '100vh',
+        width: '100vw',
+        backgroundColor: theme.colors.appBg,
+        color: theme.colors.primary,
+        fontFamily: theme.typography.fontFamily,
+        overflow: 'hidden',
+      }}
+    >
+      {/* Top Navigation */}
+      <TopNav
+        currentView={state.currentView}
+        onViewChange={handleViewChange}
+        showPreview={state.showPreview}
+        onTogglePreview={handleTogglePreview}
+        onExport={() => handleViewChange('export')}
+      />
+
+      {/* Project Bar */}
+      <ProjectBar
+        title={state.projectTitle}
+        size={state.projectSize}
+        status={state.projectStatus}
+        currentTime={state.currentTime}
+        totalDuration={state.totalDuration}
+        fps={state.fps}
+        isPlaying={state.isPlaying}
+        onPlayPause={handlePlayPause}
+      />
+
+      {/* Main Content Area */}
+      <div style={{ display: 'flex', flex: 1, overflow: 'hidden', backgroundColor: theme.colors.appBg }}>
+        {/* Left Sidebar */}
+        <LeftToolbar selectedTool={state.selectedTool} onSelectTool={handleToolSelect} />
+
+        {/* Center Canvas */}
+        <CanvasStage>
+          <ChartPreview
+            candles={state.candles}
+            selectedCandleIndex={state.selectedCandle}
+            currentTime={state.currentTime}
+          />
+        </CanvasStage>
+
+        {/* Right Properties Panel */}
+        <PropertiesPanel candleProperties={state.candleProperties} />
+      </div>
+
+      {/* Bottom Timeline */}
+      <Timeline
+        tracks={state.timelineTracks}
+        currentTime={state.currentTime}
+        totalDuration={state.totalDuration}
+        isPlaying={state.isPlaying}
+        playbackSpeed={state.playbackSpeed}
+        onSeek={handleSeek}
+        onPlayToggle={handlePlayPause}
+        onSpeedChange={handleSpeedChange}
+      />
+    </div>
+  );
+}

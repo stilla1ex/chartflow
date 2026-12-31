@@ -1,0 +1,313 @@
+'use client';
+
+import React from 'react';
+import { theme } from '@/src/styles/theme';
+import { CandlestickChart, Palette, Sparkles, List } from 'lucide-react';
+
+interface PropertiesPanelProps {
+  candleProperties: any;
+}
+
+export function PropertiesPanel({ candleProperties }: PropertiesPanelProps) {
+  return (
+    <div
+      style={{
+        width: theme.sizing.rightPanelWidth,
+        backgroundColor: theme.colors.panelBg,
+        borderLeft: `1px solid ${theme.colors.border}`,
+        display: 'flex',
+        flexDirection: 'column',
+        overflowY: 'auto',
+      }}
+    >
+      {/* Header */}
+      <div
+        style={{
+          padding: theme.spacing.lg,
+          borderBottom: `1px solid ${theme.colors.border}`,
+        }}
+      >
+        <div style={{ fontSize: '13px', fontWeight: '600', color: theme.colors.primary }}>
+          Properties — Candle #{candleProperties.candleIndex} ({candleProperties.type})
+        </div>
+      </div>
+
+      {/* Content */}
+      <div style={{ padding: theme.spacing.lg, overflowY: 'auto', flex: 1 }}>
+        {/* OHLC Values */}
+        <div style={{ marginBottom: theme.spacing.lg }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: theme.spacing.md }}>
+            <CandlestickChart size={16} strokeWidth={1.5} color={theme.colors.secondary} />
+            <span style={{ fontSize: '12px', fontWeight: '600', color: theme.colors.secondary }}>OHLC Values</span>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: theme.spacing.md }}>
+            {[
+              { label: 'Open', value: candleProperties.ohlc.open.toFixed(5) },
+              { label: 'High', value: candleProperties.ohlc.high.toFixed(5) },
+              { label: 'Low', value: candleProperties.ohlc.low.toFixed(5) },
+              { label: 'Close', value: candleProperties.ohlc.close.toFixed(5) },
+            ].map((field) => (
+              <div key={field.label}>
+                <label style={{ fontSize: '11px', color: theme.colors.muted, display: 'block', marginBottom: '4px' }}>
+                  {field.label}
+                </label>
+                <input
+                  type="text"
+                  value={field.value}
+                  readOnly
+                  style={{
+                    width: '100%',
+                    padding: `${theme.spacing.xs} ${theme.spacing.sm}`,
+                    backgroundColor: theme.colors.inputBg,
+                    border: `1px solid ${theme.colors.border}`,
+                    borderRadius: theme.radii.control,
+                    color: theme.colors.primary,
+                    fontFamily: theme.typography.monoFamily,
+                    fontSize: '11px',
+                    outline: 'none',
+                  }}
+                />
+              </div>
+            ))}
+          </div>
+
+          {/* Body and Direction */}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: theme.spacing.md, marginTop: theme.spacing.md }}>
+            <div>
+              <label style={{ fontSize: '11px', color: theme.colors.muted, display: 'block', marginBottom: '4px' }}>
+                Body
+              </label>
+              <div style={{ padding: `${theme.spacing.xs} ${theme.spacing.sm}`, fontSize: '12px', color: theme.colors.primary }}>
+                {candleProperties.body}
+              </div>
+            </div>
+            <div>
+              <label style={{ fontSize: '11px', color: theme.colors.muted, display: 'block', marginBottom: '4px' }}>
+                Direction
+              </label>
+              <select
+                value={candleProperties.type}
+                style={{
+                  width: '100%',
+                  padding: `${theme.spacing.xs} ${theme.spacing.sm}`,
+                  backgroundColor: theme.colors.inputBg,
+                  border: `1px solid ${theme.colors.border}`,
+                  borderRadius: theme.radii.control,
+                  color: theme.colors.primary,
+                  fontSize: '11px',
+                  fontFamily: theme.typography.fontFamily,
+                  outline: 'none',
+                }}
+              >
+                <option>Bearish</option>
+                <option>Bullish</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        {/* Appearance */}
+        <div style={{ marginBottom: theme.spacing.lg }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: theme.spacing.md }}>
+            <Palette size={16} strokeWidth={1.5} color={theme.colors.secondary} />
+            <span style={{ fontSize: '12px', fontWeight: '600', color: theme.colors.secondary }}>Appearance</span>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: theme.spacing.md }}>
+            {/* Body Color */}
+            <div>
+              <label style={{ fontSize: '11px', color: theme.colors.muted, display: 'block', marginBottom: '4px' }}>
+                Body
+              </label>
+              <div style={{ display: 'flex', gap: theme.spacing.sm, alignItems: 'center' }}>
+                <div
+                  style={{
+                    width: '24px',
+                    height: '24px',
+                    backgroundColor: candleProperties.appearance.bodyColor,
+                    borderRadius: '2px',
+                  }}
+                />
+                <span style={{ fontSize: '11px', color: theme.colors.secondary, fontFamily: theme.typography.monoFamily }}>
+                  {candleProperties.appearance.bodyColor}
+                </span>
+              </div>
+            </div>
+
+            {/* Wick Color */}
+            <div>
+              <label style={{ fontSize: '11px', color: theme.colors.muted, display: 'block', marginBottom: '4px' }}>
+                Wick
+              </label>
+              <div style={{ display: 'flex', gap: theme.spacing.sm, alignItems: 'center' }}>
+                <div
+                  style={{
+                    width: '24px',
+                    height: '24px',
+                    backgroundColor: candleProperties.appearance.wickColor,
+                    borderRadius: '2px',
+                  }}
+                />
+                <span style={{ fontSize: '11px', color: theme.colors.secondary, fontFamily: theme.typography.monoFamily }}>
+                  {candleProperties.appearance.wickColor}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Sliders */}
+          <div style={{ marginTop: theme.spacing.md }}>
+            <label style={{ fontSize: '11px', color: theme.colors.muted, display: 'block', marginBottom: '6px' }}>
+              Wick thickness
+            </label>
+            <div style={{ display: 'flex', alignItems: 'center', gap: theme.spacing.sm }}>
+              <input
+                type="range"
+                min="0"
+                max="3"
+                step="0.1"
+                defaultValue={candleProperties.appearance.wickThickness}
+                style={{ flex: 1 }}
+              />
+              <span style={{ fontSize: '11px', color: theme.colors.primary, minWidth: '30px' }}>
+                {candleProperties.appearance.wickThickness}px
+              </span>
+            </div>
+          </div>
+
+          <div style={{ marginTop: theme.spacing.md }}>
+            <label style={{ fontSize: '11px', color: theme.colors.muted, display: 'block', marginBottom: '6px' }}>
+              Opacity
+            </label>
+            <div style={{ display: 'flex', alignItems: 'center', gap: theme.spacing.sm }}>
+              <input
+                type="range"
+                min="0"
+                max="100"
+                step="1"
+                defaultValue={candleProperties.appearance.opacity}
+                style={{ flex: 1 }}
+              />
+              <span style={{ fontSize: '11px', color: theme.colors.primary, minWidth: '35px' }}>
+                {candleProperties.appearance.opacity}%
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Animation */}
+        <div style={{ marginBottom: theme.spacing.lg }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: theme.spacing.md }}>
+            <Sparkles size={16} strokeWidth={1.5} color={theme.colors.secondary} />
+            <span style={{ fontSize: '12px', fontWeight: '600', color: theme.colors.secondary }}>Animation</span>
+          </div>
+
+          {[
+            { label: 'Mode', value: candleProperties.animation.mode },
+            { label: 'Easing', value: candleProperties.animation.easing },
+          ].map((field) => (
+            <div key={field.label} style={{ marginBottom: theme.spacing.md }}>
+              <label style={{ fontSize: '11px', color: theme.colors.muted, display: 'block', marginBottom: '4px' }}>
+                {field.label}
+              </label>
+              <select
+                value={field.value}
+                style={{
+                  width: '100%',
+                  padding: `${theme.spacing.xs} ${theme.spacing.sm}`,
+                  backgroundColor: theme.colors.inputBg,
+                  border: `1px solid ${theme.colors.border}`,
+                  borderRadius: theme.radii.control,
+                  color: theme.colors.primary,
+                  fontSize: '11px',
+                  fontFamily: theme.typography.fontFamily,
+                  outline: 'none',
+                }}
+              >
+                <option>{field.value}</option>
+              </select>
+            </div>
+          ))}
+
+          {/* Start and Duration in one row */}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: theme.spacing.md, marginBottom: theme.spacing.md }}>
+            <div>
+              <label style={{ fontSize: '11px', color: theme.colors.muted, display: 'block', marginBottom: '4px' }}>
+                Start
+              </label>
+              <input
+                type="text"
+                value={candleProperties.animation.start}
+                readOnly
+                style={{
+                  width: '100%',
+                  padding: `${theme.spacing.xs} ${theme.spacing.sm}`,
+                  backgroundColor: theme.colors.inputBg,
+                  border: `1px solid ${theme.colors.border}`,
+                  borderRadius: theme.radii.control,
+                  color: theme.colors.primary,
+                  fontFamily: theme.typography.monoFamily,
+                  fontSize: '11px',
+                  outline: 'none',
+                }}
+              />
+            </div>
+            <div>
+              <label style={{ fontSize: '11px', color: theme.colors.muted, display: 'block', marginBottom: '4px' }}>
+                Duration
+              </label>
+              <input
+                type="text"
+                value={candleProperties.animation.duration}
+                readOnly
+                style={{
+                  width: '100%',
+                  padding: `${theme.spacing.xs} ${theme.spacing.sm}`,
+                  backgroundColor: theme.colors.inputBg,
+                  border: `1px solid ${theme.colors.border}`,
+                  borderRadius: theme.radii.control,
+                  color: theme.colors.primary,
+                  fontFamily: theme.typography.monoFamily,
+                  fontSize: '11px',
+                  outline: 'none',
+                }}
+              />
+            </div>
+          </div>
+
+          {/* Reveal Style */}
+          <div>
+            <label style={{ fontSize: '11px', color: theme.colors.muted, display: 'block', marginBottom: '4px' }}>
+              Reveal Style
+            </label>
+            <select
+              value={candleProperties.animation.revealStyle}
+              style={{
+                width: '100%',
+                padding: `${theme.spacing.xs} ${theme.spacing.sm}`,
+                backgroundColor: theme.colors.inputBg,
+                border: `1px solid ${theme.colors.border}`,
+                borderRadius: theme.radii.control,
+                color: theme.colors.primary,
+                fontSize: '11px',
+                fontFamily: theme.typography.fontFamily,
+                outline: 'none',
+              }}
+            >
+              <option>{candleProperties.animation.revealStyle}</option>
+            </select>
+          </div>
+        </div>
+
+        {/* Structure Annotation */}
+        <div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <List size={16} strokeWidth={1.5} color={theme.colors.secondary} />
+            <span style={{ fontSize: '12px', fontWeight: '600', color: theme.colors.secondary }}>Structure Annotation</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

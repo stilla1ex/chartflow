@@ -1,0 +1,146 @@
+'use client';
+
+import React from 'react';
+import { theme } from '@/src/styles/theme';
+import {
+  MousePointer2,
+  TrendingUp,
+  Slash,
+  Minus,
+  Square,
+  ArrowUpRight,
+  Spline,
+  Type,
+  AlignJustify,
+  Percent,
+  BookOpen,
+  CornerDownRight,
+  Camera,
+} from 'lucide-react';
+
+interface LeftToolbarProps {
+  selectedTool: string;
+  onSelectTool: (tool: string) => void;
+}
+
+const groups = [
+  {
+    items: [
+      { id: 'select', label: 'Select/Move', icon: MousePointer2 },
+      { id: 'candlestick', label: 'Candlestick Builder', icon: TrendingUp },
+      { id: 'group-candle', label: 'Group Candle Generator', icon: TrendingUp },
+    ],
+  },
+  {
+    items: [
+      { id: 'trendline', label: 'Trendline', icon: Slash },
+      { id: 'hline', label: 'Horizontal Line', icon: Minus },
+      { id: 'rectangle', label: 'Rectangle & Zones', icon: Square },
+      { id: 'arrow', label: 'Arrow', icon: ArrowUpRight },
+      { id: 'path', label: 'Path', icon: Spline },
+      { id: 'text', label: 'Text', icon: Type },
+      { id: 'fibonacci', label: 'Fibonacci', icon: AlignJustify },
+      { id: 'position', label: 'Long/Short Position', icon: Percent },
+    ],
+  },
+  {
+    items: [
+      { id: 'structure', label: 'Structure Annotations', icon: BookOpen, badge: true },
+      { id: 'liquidity', label: 'Liquidity Sweeps', icon: CornerDownRight },
+      { id: 'fvg', label: 'Fair Value Gap', icon: null, text: 'FVG' },
+      { id: 'ob', label: 'Order Block', icon: null, text: 'OB' },
+      { id: 'camera', label: 'Camera Focus / Spotlight', icon: Camera },
+    ],
+  },
+];
+
+export function LeftToolbar({ selectedTool, onSelectTool }: LeftToolbarProps) {
+  return (
+    <div
+      style={{
+        width: theme.sizing.leftSidebarWidth,
+        backgroundColor: theme.colors.panelBg,
+        borderRight: `1px solid ${theme.colors.border}`,
+        display: 'flex',
+        flexDirection: 'column',
+        paddingTop: theme.spacing.sm,
+        paddingBottom: theme.spacing.sm,
+        overflowY: 'auto',
+      }}
+    >
+      {groups.map((group, groupIdx) => (
+        <div key={groupIdx}>
+          {group.items.map((tool) => {
+            const Icon = tool.icon;
+            const isActive = selectedTool === tool.id;
+
+            return (
+              <button
+                key={tool.id}
+                onClick={() => onSelectTool(tool.id)}
+                title={tool.label}
+                style={{
+                  width: '100%',
+                  padding: `${theme.spacing.sm} ${theme.spacing.md}`,
+                  backgroundColor: isActive ? theme.colors.hoverBg : 'transparent',
+                  border: 'none',
+                  color: isActive ? theme.colors.accent : theme.colors.secondary,
+                  fontSize: '12px',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: theme.spacing.md,
+                  fontFamily: theme.typography.fontFamily,
+                  transition: 'all 0.2s',
+                  borderLeft: isActive ? `3px solid ${theme.colors.accent}` : '3px solid transparent',
+                  paddingLeft: `calc(${theme.spacing.md} - 3px)`,
+                }}
+                onMouseEnter={(e) => {
+                  if (!isActive) {
+                    e.currentTarget.style.backgroundColor = theme.colors.inputBg;
+                  }
+                }}
+                onMouseLeave={(e) => {
+                  if (!isActive) {
+                    e.currentTarget.style.backgroundColor = 'transparent';
+                  }
+                }}
+              >
+                {Icon ? (
+                  <Icon size={16} strokeWidth={1.5} />
+                ) : (
+                  <div
+                    style={{
+                      fontSize: '10px',
+                      fontWeight: '600',
+                      backgroundColor: isActive ? theme.colors.accent : theme.colors.inputBg,
+                      color: isActive ? theme.colors.panelBg : theme.colors.muted,
+                      width: '16px',
+                      height: '16px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      borderRadius: '2px',
+                    }}
+                  >
+                    {tool.text}
+                  </div>
+                )}
+                <span>{tool.label}</span>
+              </button>
+            );
+          })}
+          {groupIdx < groups.length - 1 && (
+            <div
+              style={{
+                height: '1px',
+                backgroundColor: theme.colors.border,
+                margin: `${theme.spacing.sm} 0`,
+              }}
+            />
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}

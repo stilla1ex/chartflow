@@ -1,0 +1,112 @@
+'use client';
+
+import React from 'react';
+import { theme } from '@/src/styles/theme';
+import { LayoutGrid, Play, PanelsTopLeft, Download } from 'lucide-react';
+
+interface TopNavProps {
+  currentView: string;
+  onViewChange: (view: string) => void;
+  showPreview: boolean;
+  onTogglePreview: () => void;
+  onExport: () => void;
+}
+
+export function TopNav({ currentView, onViewChange, showPreview, onTogglePreview, onExport }: TopNavProps) {
+  const views = [
+    { id: 'dashboard', label: 'Dashboard', icon: LayoutGrid },
+    { id: 'editor', label: 'Animation Editor', icon: Play },
+    { id: 'templates', label: 'Templates', icon: PanelsTopLeft },
+    { id: 'export', label: 'Export Studio', icon: Download },
+  ];
+
+  return (
+    <div
+      style={{
+        height: theme.sizing.topNavHeight,
+        backgroundColor: theme.colors.panelBg,
+        borderBottom: `1px solid ${theme.colors.border}`,
+        display: 'flex',
+        alignItems: 'center',
+        paddingLeft: theme.spacing.lg,
+        paddingRight: theme.spacing.lg,
+        gap: theme.spacing.lg,
+      }}
+    >
+      {/* Left: Brand */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: theme.spacing.md }}>
+        <div
+          style={{
+            width: '40px',
+            height: '40px',
+            backgroundColor: 'rgba(45, 212, 191, 0.2)',
+            borderRadius: '8px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            fontSize: '20px',
+          }}
+        >
+          📈
+        </div>
+        <div>
+          <div style={{ fontSize: '16px', fontWeight: '600', color: theme.colors.primary }}>ChartFlow</div>
+          <div style={{ fontSize: '11px', color: theme.colors.muted }}>Bring market movements to life</div>
+        </div>
+      </div>
+
+      {/* Center: View Tabs */}
+      <div
+        style={{
+          display: 'flex',
+          gap: 0,
+          border: `1px solid ${theme.colors.border}`,
+          borderRadius: theme.radii.tabGroup,
+          overflow: 'hidden',
+          marginLeft: 'auto',
+          marginRight: 'auto',
+        }}
+      >
+        {views.map((view, idx) => {
+          const isActive = currentView === view.id;
+          const Icon = view.icon;
+          return (
+            <button
+              key={view.id}
+              onClick={() => onViewChange(view.id)}
+              style={{
+                padding: `${theme.spacing.sm} ${theme.spacing.md}`,
+                backgroundColor: isActive ? theme.colors.hoverBg : 'transparent',
+                border: 'none',
+                borderRight: idx < views.length - 1 ? `1px solid ${theme.colors.border}` : 'none',
+                color: isActive ? theme.colors.primary : theme.colors.secondary,
+                fontSize: '12px',
+                fontWeight: '500',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+                fontFamily: theme.typography.fontFamily,
+                transition: 'all 0.2s',
+              }}
+            >
+              <Icon size={16} strokeWidth={1.5} />
+              {view.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Right: User Avatar */}
+      <div
+        style={{
+          width: '32px',
+          height: '32px',
+          borderRadius: '50%',
+          backgroundColor: theme.colors.inputBg,
+          marginLeft: 'auto',
+        }}
+      />
+    </div>
+  );
+}

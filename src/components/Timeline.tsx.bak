@@ -1,0 +1,692 @@
+import React, { useState } from 'react';
+import {
+  Play,
+  Pause,
+  SkipBack,
+  FastForward,
+  RotateCcw,
+  Repeat2,
+  Eye,
+  Lock,
+  Volume2,
+  Pencil,
+  TrendingUp,
+  Video,
+} from 'lucide-react';
+import { theme } from '../styles/theme';
+
+interface TimelineTrack {
+  id: string;
+  name: string;
+  icon: string;
+  visible: boolean;
+  locked: boolean;
+  selected?: boolean;
+  clips: Array<{
+    id: string;
+    name: string;
+    startTime: number;
+    endTime: number;
+    type: string;
+    waveform?: boolean;
+    keyframes?: number[];
+    labels?: string[];
+  }>;
+}
+
+interface TimelineProps {
+  tracks: TimelineTrack[];
+  currentTime: number; // in ms
+  totalDuration: number; // in ms
+  isPlaying: boolean;
+  playbackSpeed: string;
+  onSeek?: (time: number) => void;
+  onPlayToggle?: () => void;
+  onSpeedChange?: (speed: string) => void;
+}
+
+const PIXELS_PER_SECOND = 139; // Ruler scale
+const TIMELINE_HEADER_HEIGHT = 56; // Transport controls header
+const TRACK_HEIGHT = 64; // Height per track row
+const RULER_HEIGHT = 32; // Ruler area
+
+export const Timeline: React.FC<TimelineProps> = ({
+  tracks,
+  currentTime,
+  totalDuration,
+  isPlaying,
+  playbackSpeed,
+  onSeek,
+  onPlayToggle,
+  onSpeedChange,
+}) => {
+  const [loopMode, setLoopMode] = useState(false);
+  const [scrollLeft, setScrollLeft] = useState(0);
+
+  const totalSeconds = totalDuration / 1000;
+  const currentSeconds = currentTime / 1000;
+  const rulerWidth = totalSeconds * PIXELS_PER_SECOND;
+  const playheadX = currentSeconds * PIXELS_PER_SECOND;
+
+  const getIconComponent = (iconName: string) => {
+    switch (iconName) {
+      case 'Volume2':
+        return Volume2;
+      case 'Pencil':
+        return Pencil;
+      case 'ChartCandlestick':
+        return TrendingUp;
+      case 'Video':
+        return Video;
+      default:
+        return Volume2;
+    }
+  };
+
+  const handleRulerClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = e.clientX - rect.left + scrollLeft;
+    const newSeconds = x / PIXELS_PER_SECOND;
+    const newMs = Math.max(0, Math.min(newSeconds * 1000, totalDuration));
+    onSeek?.(newMs);
+  };
+
+  const formatTime = (seconds: number): string => {
+    const mins = Math.floor(seconds / 60);
+    const secs = Math.floor(seconds % 60);
+    const ms = Math.floor((seconds % 1) * 100);
+    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}.${ms.toString().padStart(2, '0')}`;
+  };
+
+  return (
+    <div
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        height: theme.sizing.timelineHeight,
+        backgroundColor: theme.colors.panelBg,
+        borderTop: `1px solid ${theme.colors.border}`,
+        fontFamily: theme.typography.fontFamily,
+        color: theme.colors.primary,
+      }}
+    >
+      {/* Transport Controls Header */}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          height: TIMELINE_HEADER_HEIGHT,
+          borderBottom: `1px solid ${theme.colors.border}`,
+          padding: '0 16px',
+          gap: '12px',
+          backgroundColor: theme.colors.panelBg,
+        }}
+      >
+        {/* Play/Pause */}
+        <button
+          onClick={onPlayToggle}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            width: '32px',
+            height: '32px',
+            backgroundColor: theme.colors.inputBg,
+            border: `1px solid ${theme.colors.border}`,
+            borderRadius: theme.radii.control,
+            cursor: 'pointer',
+            color: theme.colors.secondary,
+          }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.backgroundColor = theme.colors.hoverBg;
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.backgroundColor = theme.colors.inputBg;
+          }}
+        >
+          {isPlaying ? (
+            <Pause size={16} strokeWidth={1.5} />
+          ) : (
+            <Play size={16} strokeWidth={1.5} />
+          )}
+        </button>
+
+        {/* Skip Back */}
+        <button
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            width: '32px',
+            height: '32px',
+            backgroundColor: 'transparent',
+            border: 'none',
+            cursor: 'pointer',
+            color: theme.colors.secondary,
+          }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.color = theme.colors.primary;
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.color = theme.colors.secondary;
+          }}
+        >
+          <SkipBack size={16} strokeWidth={1.5} />
+        </button>
+
+        {/* Rewind */}
+        <button
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            width: '32px',
+            height: '32px',
+            backgroundColor: 'transparent',
+            border: 'none',
+            cursor: 'pointer',
+            color: theme.colors.secondary,
+          }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.color = theme.colors.primary;
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.color = theme.colors.secondary;
+          }}
+        >
+          <RotateCcw size={16} strokeWidth={1.5} />
+        </button>
+
+        {/* Forward */}
+        <button
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            width: '32px',
+            height: '32px',
+            backgroundColor: 'transparent',
+            border: 'none',
+            cursor: 'pointer',
+            color: theme.colors.secondary,
+          }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.color = theme.colors.primary;
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.color = theme.colors.secondary;
+          }}
+        >
+          <FastForward size={16} strokeWidth={1.5} />
+        </button>
+
+        {/* Divider */}
+        <div
+          style={{
+            width: '1px',
+            height: '24px',
+            backgroundColor: theme.colors.border,
+            margin: '0 4px',
+          }}
+        />
+
+        {/* Loop Toggle */}
+        <button
+          onClick={() => setLoopMode(!loopMode)}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            width: '32px',
+            height: '32px',
+            backgroundColor: loopMode ? theme.colors.hoverBg : 'transparent',
+            border: `1px solid ${loopMode ? theme.colors.border : 'transparent'}`,
+            borderRadius: theme.radii.control,
+            cursor: 'pointer',
+            color: loopMode ? theme.colors.accent : theme.colors.secondary,
+          }}
+          onMouseEnter={(e) => {
+            if (!loopMode) {
+              e.currentTarget.style.backgroundColor = theme.colors.hoverBg;
+              e.currentTarget.style.borderColor = theme.colors.border;
+            }
+          }}
+          onMouseLeave={(e) => {
+            if (!loopMode) {
+              e.currentTarget.style.backgroundColor = 'transparent';
+              e.currentTarget.style.borderColor = 'transparent';
+            }
+          }}
+        >
+          <Repeat2 size={16} strokeWidth={1.5} />
+        </button>
+
+        {/* Speed Dropdown */}
+        <select
+          value={playbackSpeed}
+          onChange={(e) => onSpeedChange?.(e.target.value)}
+          style={{
+            padding: '6px 10px',
+            backgroundColor: theme.colors.inputBg,
+            color: theme.colors.primary,
+            border: `1px solid ${theme.colors.border}`,
+            borderRadius: theme.radii.control,
+            fontSize: '12px',
+            cursor: 'pointer',
+            fontFamily: theme.typography.fontFamily,
+          }}
+        >
+          <option value="0.25x">0.25x</option>
+          <option value="0.5x">0.5x</option>
+          <option value="1x">1x</option>
+          <option value="1.5x">1.5x</option>
+          <option value="2x">2x</option>
+        </select>
+
+        <div style={{ flex: 1 }} />
+
+        {/* Current Time Display */}
+        <div
+          style={{
+            fontSize: '12px',
+            fontFamily: theme.typography.monoFamily,
+            color: theme.colors.secondary,
+            minWidth: '60px',
+            textAlign: 'right',
+          }}
+        >
+          {formatTime(currentSeconds)}
+        </div>
+      </div>
+
+      {/* Tracks Container */}
+      <div
+        style={{
+          flex: 1,
+          display: 'flex',
+          overflow: 'hidden',
+        }}
+      >
+        {/* Track Labels Column */}
+        <div
+          style={{
+            width: '242px',
+            borderRight: `1px solid ${theme.colors.border}`,
+            overflow: 'hidden',
+            flexShrink: 0,
+          }}
+        >
+          {/* Ruler top */}
+          <div
+            style={{
+              height: RULER_HEIGHT,
+              borderBottom: `1px solid ${theme.colors.border}`,
+              display: 'flex',
+              alignItems: 'center',
+              paddingLeft: '16px',
+              paddingRight: '16px',
+              backgroundColor: theme.colors.appBg,
+            }}
+          >
+            <span style={{ fontSize: '11px', color: theme.colors.muted }}>
+              TIMELINE
+            </span>
+          </div>
+
+          {/* Tracks */}
+          {tracks.map((track) => (
+            <div
+              key={track.id}
+              style={{
+                height: TRACK_HEIGHT,
+                borderBottom: `1px solid ${theme.colors.border}`,
+                display: 'flex',
+                alignItems: 'center',
+                paddingLeft: '12px',
+                paddingRight: '12px',
+                gap: '8px',
+                backgroundColor: track.selected ? theme.colors.hoverBg : 'transparent',
+              }}
+            >
+              {/* Track Icon */}
+              {React.createElement(getIconComponent(track.icon), {
+                size: 16,
+                strokeWidth: 1.5,
+                color: theme.colors.secondary,
+              })}
+
+              {/* Track Name */}
+              <span style={{ fontSize: '12px', flex: 1, minWidth: 0 }}>
+                {track.name}
+              </span>
+
+              {/* Visibility Toggle */}
+              <button
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  width: '20px',
+                  height: '20px',
+                  backgroundColor: 'transparent',
+                  border: 'none',
+                  cursor: 'pointer',
+                  color: track.visible ? theme.colors.primary : theme.colors.muted,
+                }}
+              >
+                <Eye size={14} strokeWidth={1.5} />
+              </button>
+
+              {/* Lock Toggle */}
+              <button
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  width: '20px',
+                  height: '20px',
+                  backgroundColor: 'transparent',
+                  border: 'none',
+                  cursor: 'pointer',
+                  color: track.locked ? theme.colors.accent : theme.colors.muted,
+                }}
+              >
+                <Lock size={14} strokeWidth={1.5} />
+              </button>
+            </div>
+          ))}
+        </div>
+
+        {/* Ruler and Tracks Area (Scrollable) */}
+        <div
+          style={{
+            flex: 1,
+            display: 'flex',
+            flexDirection: 'column',
+            overflow: 'hidden',
+          }}
+        >
+          {/* Ruler */}
+          <div
+            style={{
+              height: RULER_HEIGHT,
+              borderBottom: `1px solid ${theme.colors.border}`,
+              backgroundColor: theme.colors.appBg,
+              overflow: 'hidden',
+              position: 'relative',
+            }}
+          >
+            <div
+              style={{
+                height: '100%',
+                width: rulerWidth,
+                display: 'flex',
+                position: 'relative',
+              }}
+              onClick={handleRulerClick}
+            >
+              {/* Ruler markings */}
+              {Array.from({ length: Math.ceil(totalSeconds) + 1 }).map((_, i) => (
+                <div
+                  key={i}
+                  style={{
+                    position: 'absolute',
+                    left: `${i * PIXELS_PER_SECOND}px`,
+                    width: '1px',
+                    height: '100%',
+                    display: 'flex',
+                    alignItems: 'flex-end',
+                    justifyContent: 'center',
+                    paddingBottom: '4px',
+                  }}
+                >
+                  <div
+                    style={{
+                      position: 'absolute',
+                      bottom: '0',
+                      width: '1px',
+                      height: '12px',
+                      backgroundColor: theme.colors.border,
+                    }}
+                  />
+                  <div
+                    style={{
+                      position: 'absolute',
+                      bottom: '-20px',
+                      fontSize: '11px',
+                      color: theme.colors.muted,
+                      whiteSpace: 'nowrap',
+                      left: '-18px',
+                    }}
+                  >
+                    00:{i.toString().padStart(2, '0')}
+                  </div>
+                </div>
+              ))}
+
+              {/* Playhead */}
+              <div
+                style={{
+                  position: 'absolute',
+                  left: `${playheadX}px`,
+                  top: 0,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  pointerEvents: 'none',
+                }}
+              >
+                {/* Playhead handle */}
+                <div
+                  style={{
+                    width: '14px',
+                    height: '14px',
+                    backgroundColor: theme.colors.accent,
+                    borderRadius: '50%',
+                    border: `2px solid ${theme.colors.appBg}`,
+                    transform: 'translateX(-50%)',
+                  }}
+                />
+                {/* Playhead line */}
+                <div
+                  style={{
+                    width: '1px',
+                    height: `calc(100% + ${tracks.length * TRACK_HEIGHT}px)`,
+                    backgroundColor: theme.colors.accent,
+                    marginTop: '2px',
+                  }}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Scrollable Tracks Area */}
+          <div
+            style={{
+              flex: 1,
+              overflowY: 'auto',
+              overflowX: 'hidden',
+            }}
+            onScroll={(e) => {
+              setScrollLeft(e.currentTarget.scrollLeft);
+            }}
+          >
+            <div
+              style={{
+                width: rulerWidth,
+                display: 'flex',
+                flexDirection: 'column',
+              }}
+            >
+              {tracks.map((track) => (
+                <div
+                  key={track.id}
+                  style={{
+                    height: TRACK_HEIGHT,
+                    borderBottom: `1px solid ${theme.colors.border}`,
+                    position: 'relative',
+                    backgroundColor: track.selected ? theme.colors.hoverBg : 'transparent',
+                  }}
+                >
+                  {/* Render clips */}
+                  {track.clips.map((clip) => {
+                    const clipStartX = clip.startTime * PIXELS_PER_SECOND;
+                    const clipWidth =
+                      (clip.endTime - clip.startTime) * PIXELS_PER_SECOND;
+
+                    return (
+                      <div
+                        key={clip.id}
+                        style={{
+                          position: 'absolute',
+                          left: `${clipStartX}px`,
+                          top: '8px',
+                          width: `${clipWidth}px`,
+                          height: `${TRACK_HEIGHT - 16}px`,
+                          backgroundColor:
+                            track.id === 'audio' ? '#374151' : '#1F2937',
+                          border: `1px solid ${theme.colors.border}`,
+                          borderRadius: '4px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          paddingLeft: '8px',
+                          paddingRight: '8px',
+                          overflow: 'hidden',
+                        }}
+                      >
+                        {/* Audio waveform placeholder */}
+                        {clip.waveform && (
+                          <div
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              height: '100%',
+                              gap: '2px',
+                              width: '100%',
+                            }}
+                          >
+                            {Array.from({ length: 8 }).map((_, i) => (
+                              <div
+                                key={i}
+                                style={{
+                                  flex: 1,
+                                  height: `${30 + Math.random() * 20}%`,
+                                  backgroundColor: '#6B7280',
+                                  borderRadius: '1px',
+                                }}
+                              />
+                            ))}
+                          </div>
+                        )}
+
+                        {/* Candles track - mini candles and keyframes */}
+                        {track.id === 'candles' && clip.keyframes && (
+                          <div
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              height: '100%',
+                              gap: '4px',
+                              width: '100%',
+                              paddingLeft: '4px',
+                            }}
+                          >
+                            {clip.keyframes.map((kf, i) => (
+                              <div
+                                key={i}
+                                style={{
+                                  display: 'flex',
+                                  flexDirection: 'column',
+                                  alignItems: 'center',
+                                  gap: '2px',
+                                }}
+                              >
+                                {/* Mini candle body */}
+                                <div
+                                  style={{
+                                    width: '4px',
+                                    height: '12px',
+                                    backgroundColor:
+                                      i % 2 === 0 ? '#EF4444' : '#26A69A',
+                                    borderRadius: '1px',
+                                  }}
+                                />
+                                {/* Keyframe dot */}
+                                <div
+                                  style={{
+                                    width: '4px',
+                                    height: '4px',
+                                    backgroundColor: theme.colors.accent,
+                                    borderRadius: '50%',
+                                  }}
+                                />
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        {/* Camera track - round keyframes */}
+                        {track.id === 'camera' && clip.keyframes && (
+                          <div
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              height: '100%',
+                              gap: '100%',
+                              width: '100%',
+                              paddingLeft: '4px',
+                              paddingRight: '4px',
+                            }}
+                          >
+                            {clip.keyframes.map((_, i) => (
+                              <div
+                                key={i}
+                                style={{
+                                  width: '8px',
+                                  height: '8px',
+                                  backgroundColor: theme.colors.accent,
+                                  borderRadius: '50%',
+                                  flexShrink: 0,
+                                }}
+                              />
+                            ))}
+                          </div>
+                        )}
+
+                        {/* Regular clip text */}
+                        {!clip.waveform &&
+                          track.id !== 'candles' &&
+                          track.id !== 'camera' && (
+                            <span
+                              style={{
+                                fontSize: '11px',
+                                color: theme.colors.secondary,
+                                whiteSpace: 'nowrap',
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                              }}
+                            >
+                              {clip.name}
+                            </span>
+                          )}
+                      </div>
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Horizontal Scrollbar */}
+      <div
+        style={{
+          height: '8px',
+          backgroundColor: theme.colors.appBg,
+          borderTop: `1px solid ${theme.colors.border}`,
+        }}
+      />
+    </div>
+  );
+};

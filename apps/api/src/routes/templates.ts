@@ -1,0 +1,560 @@
+import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
+import { eq, and, or, ilike, isNull, desc, asc } from 'drizzle-orm';
+import { z } from 'zod';
+import {
+  CreateTemplateSchema,
+  UpdateTemplateSchema,
+  ListTemplatesSchema,
+  SaveProjectAsTemplateSchema,
+} from '@chartflow/shared';
+import { getDb, schema } from '../db/client';
+import { ValidationError, NotFoundError, ConflictError, AuthenticationError } from '../utils/errors';
+import { logger } from '../utils/logger';
+import { generateRequestId } from '../utils/logger';
+
+const SESSION_COOKIE_NAME = 'chartflow_session';
+
+// Middleware to verify user is authenticated and get workspace context
+async function getAuthContext(request: FastifyRequest, reply: FastifyReply) {
+  const sessionId = request.cookies[SESSION_COOKIE_NAME];
+  
+  if (!sessionId) {
+    throw new AuthenticationError('No active session');
+  }
+
+  const db = getDb();
+  const session = await db.query.sessions.findFirst({
+    where: eq(schema.sessions.id, sessionId),
+    with: { user: true, workspace: true },
+  } as any) as any;
+
+  if (!session || session.expiresAt < new Date()) {
+    reply.clearCookie(SESSION_COOKIE_NAME, { path: '/' });
+    throw new AuthenticationError('Session expired');
+  }
+
+  return { session, userId: session.userId, workspaceId: session.workspaceId };
+}
+
+export async function setupTemplateRoutes(app: FastifyInstance) {
+  // List templates (workspace-specific + built-in)
+  app.get('/api/templates', async (request: FastifyRequest, reply: FastifyReply) => {
+    const requestId = generateRequestId();
+    
+    try {
+      const { workspaceId } = await getAuthContext(request, reply);
+      const params = ListTemplatesSchema.parse(request.query);
+      
+      const db = getDb();
+
+      // Build query conditions
+      let conditions: any[] = [and(isNull(schema.templates.deletedAt))];
+
+      // Filter by workspace (include built-in if requested)
+      if (params.includeBuiltIn) {
+        conditions.push(
+          or(
+            eq(schema.templates.workspaceId, workspaceId),
+            isNull(schema.templates.workspaceId)
+          )
+        );
+      } else {
+        conditions.push(eq(schema.templates.workspaceId, workspaceId));
+      }
+
+      // Filter by search
+      if (params.search) {
+        const searchTerm = `%${params.search}%`;
+        conditions.push(
+          or(
+            ilike(schema.templates.name, searchTerm),
+            ilike(schema.templates.description, searchTerm)
+          )
+        );
+      }
+
+      // Filter by ratio
+      if (params.ratio) {
+        conditions.push(eq(schema.templates.ratio, params.ratio));
+      }
+
+      // Count total
+      const countResult = await db
+        .select({ count: schema.templates.id })
+        .from(schema.templates)
+        .where(and(...conditions))
+        .limit(1);
+      
+      const total = countResult[0]?.count ? 1 : 0;
+
+      // Get paginated results
+      const templates = await db
+        .select()
+        .from(schema.templates)
+        .where(and(...conditions))
+        .orderBy(
+          params.order === 'asc'
+            ? asc(params.sort === 'name' 
+              ? schema.templates.name 
+              : params.sort === 'created'
+              ? schema.templates.createdAt
+              : schema.templates.updatedAt)
+            : desc(params.sort === 'name'
+              ? schema.templates.name
+              : params.sort === 'created'
+              ? schema.templates.createdAt
+              : schema.templates.updatedAt)
+        )
+        .limit(params.limit)
+        .offset(params.offset);
+
+      logger.info(`[${requestId}] Listed ${templates.length} templates for workspace ${workspaceId}`);
+      
+      return reply.send({
+        success: true,
+        data: {
+          templates,
+          total,
+          limit: params.limit,
+          offset: params.offset,
+        },
+      });
+    } catch (error) {
+      logger.error(`[${requestId}] Failed to list templates`, error);
+      if (error instanceof ValidationError) {
+        return reply.status(400).send({ error: 'Validation Error', message: error.message });
+      }
+      if (error instanceof AuthenticationError) {
+        return reply.status(401).send({ error: 'Unauthorized', message: error.message });
+      }
+      return reply.status(500).send({ error: 'Internal Server Error', message: 'Failed to list templates' });
+    }
+  });
+
+  // Get template by ID
+  app.get('/api/templates/:id', async (request: FastifyRequest, reply: FastifyReply) => {
+    const requestId = generateRequestId();
+    
+    try {
+      const { workspaceId } = await getAuthContext(request, reply);
+      const { id } = request.params as { id: string };
+
+      if (!id.match(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i)) {
+        throw new ValidationError('Invalid template ID format');
+      }
+
+      const db = getDb();
+      const template = await db
+        .select()
+        .from(schema.templates)
+        .where(
+          and(
+            eq(schema.templates.id, id),
+            or(
+              eq(schema.templates.workspaceId, workspaceId),
+              isNull(schema.templates.workspaceId)
+            ),
+            isNull(schema.templates.deletedAt)
+          )
+        )
+        .limit(1);
+
+      if (template.length === 0) {
+        throw new NotFoundError('Template not found');
+      }
+
+      logger.info(`[${requestId}] Retrieved template ${id}`);
+      
+      return reply.send({
+        success: true,
+        data: template[0],
+      });
+    } catch (error) {
+      logger.error(`[${requestId}] Failed to get template`, error);
+      if (error instanceof ValidationError) {
+        return reply.status(400).send({ error: 'Validation Error', message: error.message });
+      }
+      if (error instanceof AuthenticationError) {
+        return reply.status(401).send({ error: 'Unauthorized', message: error.message });
+      }
+      if (error instanceof NotFoundError) {
+        return reply.status(404).send({ error: 'Not Found', message: error.message });
+      }
+      return reply.status(500).send({ error: 'Internal Server Error', message: 'Failed to get template' });
+    }
+  });
+
+  // Create template
+  app.post('/api/templates', async (request: FastifyRequest, reply: FastifyReply) => {
+    const requestId = generateRequestId();
+    
+    try {
+      const { userId, workspaceId } = await getAuthContext(request, reply);
+      const body = CreateTemplateSchema.parse(request.body);
+
+      const db = getDb();
+
+      // Check if template name already exists in workspace
+      const existing = await db
+        .select()
+        .from(schema.templates)
+        .where(
+          and(
+            eq(schema.templates.workspaceId, workspaceId),
+            eq(schema.templates.name, body.name),
+            isNull(schema.templates.deletedAt)
+          )
+        )
+        .limit(1);
+
+      if (existing.length > 0) {
+        throw new ConflictError('Template with this name already exists in your workspace');
+      }
+
+      const template = await db
+        .insert(schema.templates)
+        .values({
+          workspaceId,
+          name: body.name,
+          description: body.description,
+          ratio: body.ratio,
+          duration: body.duration,
+          fps: body.fps,
+          tags: body.tags,
+          scene: body.scene,
+          createdByUserId: userId,
+          isBuiltIn: false,
+        })
+        .returning();
+
+      logger.info(`[${requestId}] Created template ${template[0].id} in workspace ${workspaceId}`);
+      
+      return reply.status(201).send({
+        success: true,
+        data: template[0],
+      });
+    } catch (error) {
+      logger.error(`[${requestId}] Failed to create template`, error);
+      if (error instanceof ValidationError) {
+        return reply.status(400).send({ error: 'Validation Error', message: error.message });
+      }
+      if (error instanceof AuthenticationError) {
+        return reply.status(401).send({ error: 'Unauthorized', message: error.message });
+      }
+      if (error instanceof ConflictError) {
+        return reply.status(409).send({ error: 'Conflict', message: error.message });
+      }
+      return reply.status(500).send({ error: 'Internal Server Error', message: 'Failed to create template' });
+    }
+  });
+
+  // Update template
+  app.patch('/api/templates/:id', async (request: FastifyRequest, reply: FastifyReply) => {
+    const requestId = generateRequestId();
+    
+    try {
+      const { workspaceId } = await getAuthContext(request, reply);
+      const { id } = request.params as { id: string };
+      const body = UpdateTemplateSchema.parse(request.body);
+
+      if (!id.match(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i)) {
+        throw new ValidationError('Invalid template ID format');
+      }
+
+      const db = getDb();
+
+      // Verify template exists and belongs to workspace
+      const template = await db
+        .select()
+        .from(schema.templates)
+        .where(
+          and(
+            eq(schema.templates.id, id),
+            eq(schema.templates.workspaceId, workspaceId),
+            isNull(schema.templates.deletedAt)
+          )
+        )
+        .limit(1);
+
+      if (template.length === 0) {
+        throw new NotFoundError('Template not found');
+      }
+
+      // If renaming, check for conflicts
+      if (body.name && body.name !== template[0].name) {
+        const existing = await db
+          .select()
+          .from(schema.templates)
+          .where(
+            and(
+              eq(schema.templates.workspaceId, workspaceId),
+              eq(schema.templates.name, body.name),
+              isNull(schema.templates.deletedAt)
+            )
+          )
+          .limit(1);
+
+        if (existing.length > 0) {
+          throw new ConflictError('Template with this name already exists in your workspace');
+        }
+      }
+
+      const updateData: any = {
+        updatedAt: new Date(),
+      };
+      if (body.name !== undefined) updateData.name = body.name;
+      if (body.description !== undefined) updateData.description = body.description;
+      if (body.tags !== undefined) updateData.tags = body.tags;
+      if (body.scene !== undefined) updateData.scene = body.scene;
+
+      const updated = await db
+        .update(schema.templates)
+        .set(updateData)
+        .where(eq(schema.templates.id, id))
+        .returning();
+
+      logger.info(`[${requestId}] Updated template ${id}`);
+      
+      return reply.send({
+        success: true,
+        data: updated[0],
+      });
+    } catch (error) {
+      logger.error(`[${requestId}] Failed to update template`, error);
+      if (error instanceof ValidationError) {
+        return reply.status(400).send({ error: 'Validation Error', message: error.message });
+      }
+      if (error instanceof AuthenticationError) {
+        return reply.status(401).send({ error: 'Unauthorized', message: error.message });
+      }
+      if (error instanceof NotFoundError) {
+        return reply.status(404).send({ error: 'Not Found', message: error.message });
+      }
+      if (error instanceof ConflictError) {
+        return reply.status(409).send({ error: 'Conflict', message: error.message });
+      }
+      return reply.status(500).send({ error: 'Internal Server Error', message: 'Failed to update template' });
+    }
+  });
+
+  // Delete template (soft delete)
+  app.delete('/api/templates/:id', async (request: FastifyRequest, reply: FastifyReply) => {
+    const requestId = generateRequestId();
+    
+    try {
+      const { workspaceId } = await getAuthContext(request, reply);
+      const { id } = request.params as { id: string };
+
+      if (!id.match(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i)) {
+        throw new ValidationError('Invalid template ID format');
+      }
+
+      const db = getDb();
+
+      // Verify template exists and belongs to workspace
+      const template = await db
+        .select()
+        .from(schema.templates)
+        .where(
+          and(
+            eq(schema.templates.id, id),
+            eq(schema.templates.workspaceId, workspaceId),
+            isNull(schema.templates.deletedAt)
+          )
+        )
+        .limit(1);
+
+      if (template.length === 0) {
+        throw new NotFoundError('Template not found');
+      }
+
+      // Soft delete
+      await db
+        .update(schema.templates)
+        .set({ deletedAt: new Date() })
+        .where(eq(schema.templates.id, id));
+
+      logger.info(`[${requestId}] Deleted template ${id}`);
+      
+      return reply.send({
+        success: true,
+        data: { id },
+      });
+    } catch (error) {
+      logger.error(`[${requestId}] Failed to delete template`, error);
+      if (error instanceof ValidationError) {
+        return reply.status(400).send({ error: 'Validation Error', message: error.message });
+      }
+      if (error instanceof AuthenticationError) {
+        return reply.status(401).send({ error: 'Unauthorized', message: error.message });
+      }
+      if (error instanceof NotFoundError) {
+        return reply.status(404).send({ error: 'Not Found', message: error.message });
+      }
+      return reply.status(500).send({ error: 'Internal Server Error', message: 'Failed to delete template' });
+    }
+  });
+
+  // Save project as template
+  app.post('/api/projects/:projectId/save-as-template', async (request: FastifyRequest, reply: FastifyReply) => {
+    const requestId = generateRequestId();
+    
+    try {
+      const { userId, workspaceId } = await getAuthContext(request, reply);
+      const { projectId } = request.params as { projectId: string };
+      const body = SaveProjectAsTemplateSchema.parse(request.body);
+
+      if (!projectId.match(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i)) {
+        throw new ValidationError('Invalid project ID format');
+      }
+
+      const db = getDb();
+
+      // Get project
+      const project = await db
+        .select()
+        .from(schema.projects)
+        .where(
+          and(
+            eq(schema.projects.id, projectId),
+            eq(schema.projects.workspaceId, workspaceId),
+            isNull(schema.projects.deletedAt)
+          )
+        )
+        .limit(1);
+
+      if (project.length === 0) {
+        throw new NotFoundError('Project not found');
+      }
+
+      // Check if template name already exists
+      const existing = await db
+        .select()
+        .from(schema.templates)
+        .where(
+          and(
+            eq(schema.templates.workspaceId, workspaceId),
+            eq(schema.templates.name, body.templateName),
+            isNull(schema.templates.deletedAt)
+          )
+        )
+        .limit(1);
+
+      if (existing.length > 0) {
+        throw new ConflictError('Template with this name already exists in your workspace');
+      }
+
+      const template = await db
+        .insert(schema.templates)
+        .values({
+          workspaceId: body.makePublic ? null : workspaceId,
+          name: body.templateName,
+          description: body.description,
+          ratio: (project[0] as any).ratio,
+          duration: (project[0] as any).duration,
+          fps: (project[0] as any).fps,
+          tags: body.tags,
+          scene: (project[0] as any).scene,
+          createdByUserId: userId,
+          isBuiltIn: false,
+        })
+        .returning();
+
+      logger.info(`[${requestId}] Saved project ${projectId} as template ${template[0].id}`);
+      
+      return reply.status(201).send({
+        success: true,
+        data: template[0],
+      });
+    } catch (error) {
+      logger.error(`[${requestId}] Failed to save project as template`, error);
+      if (error instanceof ValidationError) {
+        return reply.status(400).send({ error: 'Validation Error', message: error.message });
+      }
+      if (error instanceof AuthenticationError) {
+        return reply.status(401).send({ error: 'Unauthorized', message: error.message });
+      }
+      if (error instanceof NotFoundError) {
+        return reply.status(404).send({ error: 'Not Found', message: error.message });
+      }
+      if (error instanceof ConflictError) {
+        return reply.status(409).send({ error: 'Conflict', message: error.message });
+      }
+      return reply.status(500).send({ error: 'Internal Server Error', message: 'Failed to save project as template' });
+    }
+  });
+
+  // Create project from template
+  app.post('/api/templates/:templateId/use', async (request: FastifyRequest, reply: FastifyReply) => {
+    const requestId = generateRequestId();
+    
+    try {
+      const { workspaceId } = await getAuthContext(request, reply);
+      const { templateId } = request.params as { templateId: string };
+      const { projectName } = request.body as { projectName?: string };
+
+      if (!templateId.match(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i)) {
+        throw new ValidationError('Invalid template ID format');
+      }
+
+      if (!projectName || projectName.trim().length === 0) {
+        throw new ValidationError('Project name is required');
+      }
+
+      const db = getDb();
+
+      // Get template
+      const template = await db
+        .select()
+        .from(schema.templates)
+        .where(
+          and(
+            eq(schema.templates.id, templateId),
+            or(
+              eq(schema.templates.workspaceId, workspaceId),
+              isNull(schema.templates.workspaceId)
+            ),
+            isNull(schema.templates.deletedAt)
+          )
+        )
+        .limit(1);
+
+      if (template.length === 0) {
+        throw new NotFoundError('Template not found');
+      }
+
+      // Create project from template
+      const project = await db
+        .insert(schema.projects)
+        .values({
+          workspaceId,
+          title: projectName.trim(),
+          ratio: (template[0] as any).ratio,
+          duration: (template[0] as any).duration,
+          fps: (template[0] as any).fps,
+          tags: (template[0] as any).tags,
+          scene: (template[0] as any).scene,
+        })
+        .returning();
+
+      logger.info(`[${requestId}] Created project ${project[0].id} from template ${templateId}`);
+      
+      return reply.status(201).send({
+        success: true,
+        data: project[0],
+      });
+    } catch (error) {
+      logger.error(`[${requestId}] Failed to create project from template`, error);
+      if (error instanceof ValidationError) {
+        return reply.status(400).send({ error: 'Validation Error', message: error.message });
+      }
+      if (error instanceof AuthenticationError) {
+        return reply.status(401).send({ error: 'Unauthorized', message: error.message });
+      }
+      if (error instanceof NotFoundError) {
+        return reply.status(404).send({ error: 'Not Found', message: error.message });
+      }
+      return reply.status(500).send({ error: 'Internal Server Error', message: 'Failed to create project from template' });
+    }
+  });
+}

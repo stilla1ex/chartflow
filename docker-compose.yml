@@ -1,0 +1,69 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: chartflow_postgres
+    environment:
+      POSTGRES_DB: chartflow
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: chartflow_dev
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:8-alpine
+    container_name: chartflow_redis
+    ports:
+      - '6379:6379'
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  seaweedfs:
+    image: chrislusf/seaweedfs:latest
+    container_name: chartflow_seaweedfs
+    command: 'server -s3'
+    ports:
+      - '8333:8333'
+      - '18333:18333'
+    environment:
+      WEED_MASTER: localhost:9333
+      WEED_VOLUME: localhost:8080
+      WEED_S3_CONFIG: |
+        {
+          "identities": [
+            {
+              "name": "default",
+              "credentials": [
+                {
+                  "accessKey": "minioadmin",
+                  "secretKey": "minioadmin"
+                }
+              ]
+            }
+          ]
+        }
+    volumes:
+      - seaweedfs_data:/data
+    healthcheck:
+      test: ['CMD', 'wget', '--quiet', '--tries=1', '--spider', 'http://localhost:8333/health']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_data:
+  redis_data:
+  seaweedfs_data:

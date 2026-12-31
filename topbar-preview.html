@@ -1,0 +1,1331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChartFlow — Bring Market Movements to Life</title>
+  <style>
+    :root {
+      --bg-page: #0b0e13;
+      --bg-header: #0d1216;
+      --bg-card: #12171d;
+      --bg-card-2: #161c24;
+      --bg-pill: #131d20;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-soft: rgba(255, 255, 255, 0.05);
+      --border-hover: rgba(255, 255, 255, 0.18);
+      --text: #eef2f6;
+      --muted: #9aa5b4;
+      --dim: #6e7887;
+      --emerald: #10b981;
+      --emerald-bright: #19c37d;
+      --emerald-border: rgba(16, 185, 129, 0.35);
+      --emerald-bg: rgba(16, 185, 129, 0.12);
+      --red: #ef4444;
+      --font-sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      background: var(--bg-page);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+      scroll-behavior: smooth;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    .wrap {
+      width: min(1140px, 92vw);
+      margin: 0 auto;
+    }
+
+    /* Top Nav */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      height: 64px;
+      background: rgba(11, 14, 19, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .nav-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-mark {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 1.125rem;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      font-size: 0.8125rem;
+      color: var(--dim);
+      padding-left: 10px;
+      border-left: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      font-size: 0.9375rem;
+      color: var(--muted);
+    }
+
+    .nav-links a {
+      position: relative;
+      transition: color 0.15s ease;
+    }
+
+    .nav-links a:hover,
+    .nav-links a.active {
+      color: var(--text);
+    }
+
+    .nav-links a.active::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -20px;
+      height: 2px;
+      background: var(--emerald-bright);
+    }
+
+    .nav-auth {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-ghost {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 6px;
+      font-size: 0.875rem;
+      color: var(--text);
+      background: #161b22;
+      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--border-hover);
+      background: #1b222c;
+    }
+
+    .btn-green {
+      height: 36px;
+      padding: 0 16px;
+      border-radius: 6px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: #062116;
+      background: var(--emerald-bright);
+      border: 1px solid var(--emerald-bright);
+      display: inline-flex;
+      align-items: center;
+      cursor: pointer;
+      transition: filter 0.15s ease;
+    }
+
+    .btn-green:hover { filter: brightness(1.06); }
+
+    /* Hero Band with Subtle Emerald Glow */
+    .hero-band {
+      position: relative;
+      padding: 56px 0 44px;
+      background:
+        radial-gradient(ellipse 65% 42% at 50% 6%, rgba(16, 185, 129, 0.16), transparent 72%),
+        var(--bg-page);
+      border-bottom: 1px solid var(--border-soft);
+      text-align: center;
+    }
+
+    .pill-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 16px;
+      border-radius: 999px;
+      font-size: 0.8125rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: #8be7c2;
+      background: var(--bg-pill);
+      border: 1px solid var(--emerald-border);
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      font-size: clamp(2.5rem, 5vw, 3.85rem);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.08;
+      margin-bottom: 16px;
+    }
+
+    .hero-sub {
+      max-width: 760px;
+      margin: 0 auto 26px;
+      font-size: 1.125rem;
+      line-height: 1.6;
+      color: var(--muted);
+    }
+
+    .hero-actions {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .cta-primary {
+      height: 44px;
+      padding: 0 22px;
+      border-radius: 6px;
+      font-size: 0.96875rem;
+      font-weight: 600;
+      color: #052015;
+      background: var(--emerald-bright);
+      border: 1px solid var(--emerald-bright);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+    }
+
+    .cta-secondary {
+      height: 44px;
+      padding: 0 20px;
+      border-radius: 6px;
+      font-size: 0.96875rem;
+      color: var(--text);
+      background: #141920;
+      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+    }
+
+    .hero-proof {
+      font-size: 0.875rem;
+      color: var(--dim);
+      margin-bottom: 36px;
+    }
+
+    /* Workstation Mockup Frame */
+    .mockup-shell {
+      max-width: 860px;
+      margin: 0 auto 36px;
+      background: #11161d;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 12px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      text-align: left;
+    }
+
+    .mockup-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 4px 6px 12px;
+      font-size: 0.8125rem;
+      color: var(--dim);
+    }
+
+    .mockup-bar-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mockup-bar i {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.18);
+      display: inline-block;
+    }
+
+    .play-mini {
+      height: 28px;
+      padding: 0 12px;
+      border-radius: 5px;
+      border: 1px solid var(--emerald-border);
+      background: var(--emerald-bg);
+      color: #8be7c2;
+      font-family: var(--font-mono);
+      font-size: 0.78125rem;
+      cursor: pointer;
+    }
+
+    .mockup-grid {
+      position: relative;
+      display: grid;
+      grid-template-columns: 140px 1fr 130px;
+      gap: 10px;
+      background: #0c1015;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      min-height: 260px;
+    }
+
+    .mock-col {
+      background: #11161e;
+      border: 1px solid var(--border-soft);
+      border-radius: 6px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .mock-line {
+      height: 8px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .mock-center {
+      position: relative;
+      background: #0d1218;
+      border: 1px solid var(--border-soft);
+      border-radius: 6px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .pin {
+      position: absolute;
+      padding: 5px 10px;
+      border-radius: 5px;
+      font-size: 0.78125rem;
+      font-weight: 500;
+      color: var(--text);
+      background: rgba(18, 24, 33, 0.96);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+      white-space: nowrap;
+      z-index: 2;
+      cursor: pointer;
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .pin:hover, .pin.active {
+      border-color: var(--emerald-bright);
+      transform: translateY(-1px);
+    }
+
+    .pin-tl { top: 20%; left: -36px; }
+    .pin-bl { bottom: 20%; left: -36px; }
+    .pin-tr { top: 18%; right: -36px; }
+    .pin-br { bottom: 22%; right: -28px; }
+
+    .mock-tracks {
+      display: grid;
+      gap: 6px;
+      margin-top: 10px;
+      position: relative;
+    }
+
+    .mock-track {
+      height: 14px;
+      border-radius: 3px;
+      background: rgba(255, 255, 255, 0.06);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .mock-track::after {
+      content: "";
+      position: absolute;
+      left: 18%;
+      width: 44%;
+      top: 0;
+      bottom: 0;
+      background: rgba(16, 185, 129, 0.28);
+      border-left: 2px solid var(--emerald);
+    }
+
+    .playhead {
+      position: absolute;
+      top: -150px;
+      bottom: 0;
+      left: 22%;
+      width: 2px;
+      background: var(--emerald-bright);
+      box-shadow: 0 0 8px rgba(25, 195, 125, 0.7);
+      pointer-events: none;
+      transition: left 0.08s linear;
+    }
+
+    .candle-bar {
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .candle-bar.dimmed {
+      opacity: 0.18;
+    }
+
+    /* Logos Strip */
+    .logos-caption {
+      font-size: 0.8125rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--dim);
+      margin-bottom: 14px;
+    }
+
+    .logos-list {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 32px;
+      font-size: 0.96875rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #b8c2cf;
+    }
+
+    .logos-list span small {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--dim);
+      letter-spacing: 0.06em;
+    }
+
+    /* 3 Pillars Band */
+    .pillars-band {
+      padding: 48px 0 52px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .pillars-heading {
+      text-align: center;
+      font-size: 1.5rem;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      margin-bottom: 28px;
+    }
+
+    .pillars-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .pillar-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 20px;
+      transition: border-color 0.15s ease;
+    }
+
+    .pillar-card:hover { border-color: var(--border-hover); }
+
+    .pillar-icon {
+      color: var(--emerald-bright);
+      font-size: 1.125rem;
+      margin-bottom: 10px;
+    }
+
+    .pillar-card h3 {
+      font-size: 1.0625rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .pillar-card p {
+      font-size: 0.9375rem;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+
+    .bottom-cta-line {
+      text-align: center;
+      font-size: 0.90625rem;
+      color: var(--dim);
+      padding: 20px 0 0;
+    }
+
+    /* Section 2: Motion Engine */
+    .engine-band {
+      padding: 56px 0 60px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .band-title {
+      text-align: center;
+      font-size: 1.75rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 30px;
+    }
+
+    .engine-hero-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 24px;
+      display: grid;
+      grid-template-columns: 1.12fr 1fr;
+      gap: 28px;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    .inspector-box {
+      background: #0c1016;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+    }
+
+    .inspector-top {
+      display: grid;
+      grid-template-columns: 1fr 145px;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .ohlc-table {
+      background: #111720;
+      border: 1px solid var(--border-soft);
+      border-radius: 6px;
+      padding: 10px 12px;
+      font-family: var(--font-mono);
+      font-size: 0.84375rem;
+      color: var(--muted);
+      display: grid;
+      gap: 6px;
+    }
+
+    .ohlc-table div {
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .ohlc-table strong { color: var(--text); font-weight: 500; }
+
+    .mode-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .mode-pill {
+      padding: 6px 12px;
+      border-radius: 5px;
+      font-size: 0.84375rem;
+      color: var(--muted);
+      background: #141a23;
+      border: 1px solid var(--border-soft);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .mode-pill.active {
+      color: var(--text);
+      border-color: var(--emerald-border);
+      background: var(--emerald-bg);
+    }
+
+    .engine-kicker {
+      font-size: 0.8125rem;
+      font-family: var(--font-mono);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--emerald-bright);
+      margin-bottom: 8px;
+    }
+
+    .engine-hero-card h3 {
+      font-size: 1.5rem;
+      line-height: 1.24;
+      margin-bottom: 12px;
+    }
+
+    .engine-hero-card p {
+      font-size: 0.96875rem;
+      color: var(--muted);
+      line-height: 1.6;
+      margin-bottom: 16px;
+    }
+
+    .engine-checks {
+      list-style: none;
+      display: grid;
+      gap: 10px;
+      font-size: 0.9375rem;
+    }
+
+    .engine-checks li strong {
+      display: block;
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .engine-checks li span {
+      color: var(--dim);
+      font-size: 0.875rem;
+    }
+
+    .engine-checks li::before {
+      content: "✓ ";
+      color: var(--emerald-bright);
+      float: left;
+      margin-right: 8px;
+    }
+
+    .sub-cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .sub-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+    }
+
+    .sub-preview {
+      background: #0c1016;
+      border: 1px solid var(--border-soft);
+      border-radius: 7px;
+      height: 150px;
+      padding: 12px;
+      margin-bottom: 14px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .sub-card h4 {
+      font-size: 1.09375rem;
+      margin-bottom: 6px;
+    }
+
+    .sub-card p {
+      font-size: 0.9375rem;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    /* Section 3: Testimonials */
+    .proof-band {
+      padding: 56px 0 52px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .testimonials-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 26px;
+    }
+
+    .t-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 20px;
+    }
+
+    .t-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .t-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 7px;
+      background: #1b2432;
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      font-size: 0.875rem;
+      font-weight: 700;
+      color: #cfe0f5;
+    }
+
+    .t-name {
+      font-size: 1rem;
+      font-weight: 600;
+      line-height: 1.2;
+    }
+
+    .t-role {
+      font-size: 0.84375rem;
+      color: var(--dim);
+    }
+
+    .t-quote {
+      font-size: 0.9375rem;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .metrics-line {
+      text-align: center;
+      font-size: 0.96875rem;
+      color: var(--dim);
+      font-family: var(--font-mono);
+    }
+
+    .metrics-line strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    /* Closing CTA Band */
+    .closing-band {
+      padding: 56px 0;
+      text-align: center;
+      background:
+        radial-gradient(ellipse 55% 65% at 50% 50%, rgba(16, 185, 129, 0.11), transparent 72%),
+        var(--bg-page);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .closing-band h2 {
+      font-size: 2rem;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+
+    .closing-band p {
+      font-size: 1.0625rem;
+      color: var(--muted);
+      margin-bottom: 22px;
+    }
+
+    /* Footer */
+    footer {
+      padding: 48px 0 36px;
+      background: #090c10;
+      color: var(--muted);
+      font-size: 0.9375rem;
+    }
+
+    .footer-top {
+      display: grid;
+      grid-template-columns: 1.6fr repeat(4, 1fr);
+      gap: 28px;
+      padding-bottom: 34px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+
+    .footer-brand p {
+      font-size: 0.90625rem;
+      color: var(--dim);
+      margin-top: 10px;
+      max-width: 280px;
+      line-height: 1.6;
+    }
+
+    .footer-col h4 {
+      font-size: 0.84375rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text);
+      margin-bottom: 12px;
+    }
+
+    .footer-col ul {
+      list-style: none;
+      display: grid;
+      gap: 9px;
+    }
+
+    .footer-col a {
+      font-size: 0.90625rem;
+      color: var(--dim);
+    }
+
+    .footer-col a:hover { color: var(--text); }
+
+    .footer-bottom {
+      padding-top: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 0.84375rem;
+      color: var(--dim);
+      font-family: var(--font-mono);
+    }
+
+    .status-dot {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      color: #8be7c2;
+    }
+
+    .status-dot::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--emerald-bright);
+    }
+
+    /* Auth Modal */
+    dialog {
+      margin: auto;
+      width: min(540px, 92vw);
+      background: var(--bg-card);
+      color: var(--text);
+      border: 1px solid var(--border-hover);
+      border-radius: 10px;
+      padding: 24px;
+    }
+
+    dialog::backdrop {
+      background: rgba(5, 7, 11, 0.78);
+      backdrop-filter: blur(4px);
+    }
+
+    .field {
+      display: grid;
+      gap: 6px;
+      margin-bottom: 14px;
+      font-size: 0.90625rem;
+      color: var(--muted);
+    }
+
+    .field input {
+      height: 42px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #0c1016;
+      color: var(--text);
+      padding: 0 12px;
+      font-size: 0.96875rem;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; animation: none !important; }
+    }
+
+    @media (max-width: 900px) {
+      .nav-links, .brand-sub { display: none; }
+      .mockup-grid, .pillars-grid, .engine-hero-card, .sub-cards, .testimonials-grid, .footer-top {
+        grid-template-columns: 1fr;
+      }
+      .pin { position: static; margin-bottom: 6px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap nav">
+      <div class="nav-left">
+        <a href="#" class="brand-mark">
+          <svg width="18" height="18" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <rect x="2" y="6" width="3" height="8" rx="1" fill="#19c37d" />
+            <rect x="7" y="2" width="3" height="12" rx="1" fill="#eef2f6" />
+            <rect x="12" y="5" width="2" height="7" rx="1" fill="#ef4444" />
+          </svg>
+          ChartFlow
+        </a>
+        <span class="brand-sub">Bring market movements to life</span>
+      </div>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#features" class="active">Features</a>
+        <a href="#engine">SMC &amp; ICT Tools</a>
+        <a href="#templates">Templates</a>
+        <a href="#showcase">Showcase</a>
+        <a href="#pricing">Pricing</a>
+        <a href="#docs">Docs</a>
+      </nav>
+
+      <div class="nav-auth">
+        <button type="button" class="btn-ghost" onclick="openAuth('login')">Log In</button>
+        <button type="button" class="btn-green" onclick="openAuth('register')">Start Free</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero + Workstation Mockup + Logos -->
+    <section class="hero-band" id="features">
+      <div class="wrap">
+        <div class="pill-badge">✦ Introducing ChartFlow v2.4 — The Motion Studio for Traders</div>
+        <h1>Bring Market Movements to Life</h1>
+        <p class="hero-sub">
+          The dedicated trading chart animation studio for forex traders, SMC educators, and financial content
+          creators. Build realistic OHLC candle sequences, animate sweeps &amp; structure shifts, and export viral
+          9:16 video in seconds—no video editing experience required.
+        </p>
+
+        <div class="hero-actions">
+          <button type="button" class="cta-primary" onclick="openAuth('register')">Create an Animation — Free →</button>
+          <button type="button" class="cta-secondary" id="togglePlayback">▶ Play Timeline Demo</button>
+        </div>
+        <div class="hero-proof">★ 4.8/5 on Product Hunt · Over 140,000+ animations exported by 24,000+ educators &amp; analysts</div>
+
+        <div class="mockup-shell" id="showcase">
+          <div class="mockup-bar">
+            <div class="mockup-bar-left">
+              <i></i><i></i><i></i>
+              <span style="margin-left: 8px;">ChartFlow Studio · EUR/USD Liquidity Sweep &amp; MSS</span>
+            </div>
+            <button type="button" class="play-mini" id="miniPlayBtn">00:04.12 / 00:12.00 · Play</button>
+          </div>
+          <div class="mockup-grid">
+            <div class="mock-col">
+              <div class="mock-line" style="width: 70%;"></div>
+              <div class="mock-line" style="width: 90%;"></div>
+              <div class="mock-line" style="width: 60%;"></div>
+              <div class="mock-line" style="width: 82%;"></div>
+            </div>
+
+            <div class="mock-center">
+              <button type="button" class="pin pin-tl active" data-focus="ohlc">Interactive OHLC Candle Builder</button>
+              <button type="button" class="pin pin-bl" data-focus="timeline">Multi-Track Timeline with Audio</button>
+              <button type="button" class="pin pin-tr" data-focus="smc">1-Click SMC Annotations (BSL, MSS, FVG)</button>
+              <button type="button" class="pin pin-br" data-focus="export">1080×1920 MP4 Export</button>
+
+              <svg viewBox="0 0 360 128" width="100%" height="128" aria-hidden="true">
+                <line x1="0" y1="30" x2="360" y2="30" stroke="rgba(255,255,255,0.06)" stroke-dasharray="3 3" />
+                <line x1="0" y1="86" x2="360" y2="86" stroke="rgba(255,255,255,0.06)" />
+                <g class="candle-bar" data-group="ohlc">
+                  <rect x="40" y="72" width="10" height="22" fill="#10b981" rx="1" />
+                  <rect x="62" y="58" width="10" height="26" fill="#10b981" rx="1" />
+                  <rect x="84" y="42" width="10" height="30" fill="#10b981" rx="1" />
+                  <line x1="111" y1="22" x2="111" y2="86" stroke="#ef4444" stroke-width="1.5" />
+                  <rect x="106" y="32" width="10" height="34" fill="#ef4444" rx="1" />
+                  <rect x="128" y="56" width="10" height="40" fill="#ef4444" rx="1" />
+                  <rect x="150" y="78" width="10" height="28" fill="#ef4444" rx="1" />
+                </g>
+                <g class="candle-bar" data-group="smc">
+                  <rect x="145" y="52" width="66" height="24" fill="rgba(239,68,68,0.22)" stroke="rgba(239,68,68,0.5)" />
+                  <rect x="228" y="58" width="108" height="16" fill="rgba(239,68,68,0.26)" />
+                  <rect x="228" y="74" width="108" height="36" fill="rgba(16,185,129,0.16)" />
+                </g>
+              </svg>
+
+              <div class="mock-tracks">
+                <div class="playhead" id="playhead"></div>
+                <div class="mock-track"></div>
+                <div class="mock-track"></div>
+              </div>
+            </div>
+
+            <div class="mock-col">
+              <div class="mock-line" style="width: 80%;"></div>
+              <div class="mock-line" style="width: 55%;"></div>
+              <div class="mock-line" style="width: 88%;"></div>
+              <div class="mock-line" style="width: 65%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="logos-caption">Powering content for the world’s leading trading educators &amp; academies</div>
+        <div class="logos-list">
+          <span>MERCER FX</span>
+          <span>PROPFLOW</span>
+          <span>▲ ALPHA<small>TRADERS</small></span>
+          <span>LONDON<small>SESSION LABS</small></span>
+          <span>▼ VERTEX FX</span>
+          <span>SMC<small>EXECUTION GROUP</small></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 Core Pillars -->
+    <section class="pillars-band" id="templates">
+      <div class="wrap">
+        <h2 class="pillars-heading">Built specifically for financial education, not generic video editing.</h2>
+        <div class="pillars-grid">
+          <article class="pillar-card">
+            <div class="pillar-icon">✎</div>
+            <h3>Precision Candle Engine</h3>
+            <p>Generate and control individual candles with actual valid OHLC values. Animate wicks, body growth, and live formation sequentially or in bulk.</p>
+          </article>
+          <article class="pillar-card">
+            <div class="pillar-icon">◫</div>
+            <h3>Native SMC &amp; ICT Overlays</h3>
+            <p>Animate Liquidity Sweeps, BOS, MSS, CHOCH, Fair Value Gaps (FVG), Order Blocks, and Risk/Reward overlays in one click. Fully editable vector edits.</p>
+          </article>
+          <article class="pillar-card">
+            <div class="pillar-icon">▶</div>
+            <h3>Engineered for 9:16 &amp; 16:9 Video</h3>
+            <p>Instant vertical layout optimized for Instagram Reels, TikTok, YouTube Shorts, and widescreen YouTube. Smooth camera transitions and 60 FPS export.</p>
+          </article>
+        </div>
+        <div class="bottom-cta-line">Start animating today — no credit card required</div>
+      </div>
+    </section>
+
+    <!-- Precision Motion Engine -->
+    <section class="engine-band" id="engine">
+      <div class="wrap">
+        <h2 class="band-title">The Professional Motion Engine Built on Real OHLC Data</h2>
+
+        <div class="engine-hero-card">
+          <div class="inspector-box">
+            <div class="inspector-top">
+              <svg viewBox="0 0 260 120" width="100%" height="120" aria-hidden="true">
+                <rect x="0" y="0" width="260" height="120" fill="#0d131a" rx="4" />
+                <line x1="70" y1="16" x2="70" y2="104" stroke="#60a5fa" stroke-width="1.5" />
+                <rect id="inspectorBody" x="52" y="34" width="36" height="52" fill="rgba(59,130,246,0.22)" stroke="#60a5fa" />
+                <polyline id="inspectorCurve" points="118,96 154,68 182,76 218,26" fill="none" stroke="#10b981" stroke-width="2" />
+              </svg>
+              <div class="ohlc-table">
+                <div><span>Open</span><strong id="valOpen">1.08820</strong></div>
+                <div><span>High</span><strong id="valHigh">1.08865</strong></div>
+                <div><span>Low</span><strong id="valLow">1.08610</strong></div>
+                <div><span>Close</span><strong id="valClose">1.08635</strong></div>
+                <div><span>Duration</span><strong id="valDur">0.85s</strong></div>
+                <div><span>Easing</span><strong id="valEase">Ease In-Out</strong></div>
+              </div>
+            </div>
+            <div style="font-size: 0.90625rem; color: var(--muted); margin-bottom: 6px;">Live Formation Builder</div>
+            <div class="mode-pills" role="group" aria-label="Formation modes">
+              <button type="button" class="mode-pill active" data-mode="seq">Sequential Reveal</button>
+              <button type="button" class="mode-pill" data-mode="body">Body Growth Animation</button>
+              <button type="button" class="mode-pill" data-mode="wick">Wick-First Reveal</button>
+              <button type="button" class="mode-pill" data-mode="live">Dynamic Live Formation</button>
+            </div>
+          </div>
+
+          <div>
+            <div class="engine-kicker">01 / Precision Charting Engine</div>
+            <h3>Control Every Single Candle.<br />From Open to Close.</h3>
+            <p>
+              Unlike generic video editors, ChartFlow animates actual financial data. Build candle sequences manually
+              or with presets, adjust exact OHLC values, and watch wicks, body growth, and live formations unfold dynamically in real time.
+            </p>
+            <ul class="engine-checks">
+              <li><strong>Zero-Guess OHLC Validation</strong><span>Enforces mathematically valid candle highs, lows, opens, and closes.</span></li>
+              <li><strong>Realistic Sequential Playback</strong><span>Mimics live price action with adjustable speed and progressive reveal.</span></li>
+              <li><strong>Instant Bulk Candle Generation</strong><span>Generate whole market structures with 1 click.</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="sub-cards">
+          <article class="sub-card">
+            <div class="sub-preview">
+              <svg viewBox="0 0 360 112" width="100%" height="112" aria-hidden="true">
+                <line x1="20" y1="24" x2="340" y2="24" stroke="#9aa5b4" stroke-dasharray="3 3" stroke-width="1" />
+                <text x="115" y="18" fill="#cbd5e1" font-size="11">Buy-side Liquidity (BSL)</text>
+                <rect x="60" y="54" width="8" height="26" fill="#10b981" />
+                <rect x="80" y="42" width="8" height="30" fill="#10b981" />
+                <rect x="100" y="28" width="8" height="34" fill="#ef4444" />
+                <rect x="120" y="56" width="8" height="36" fill="#ef4444" />
+                <rect x="140" y="76" width="8" height="24" fill="#ef4444" />
+                <rect x="160" y="64" width="8" height="22" fill="#10b981" />
+                <rect x="180" y="54" width="8" height="32" fill="#ef4444" />
+                <rect x="150" y="46" width="76" height="22" fill="rgba(239,68,68,0.22)" stroke="rgba(239,68,68,0.55)" />
+                <text x="157" y="60" fill="#fecaca" font-size="10">Fair Value Gap (FVG)</text>
+                <rect x="195" y="84" width="110" height="16" fill="rgba(16,185,129,0.14)" stroke="rgba(16,185,129,0.4)" />
+                <text x="220" y="95" fill="#a7f3d0" font-size="10">Order Block (OB)</text>
+              </svg>
+            </div>
+            <h4>SMC &amp; ICT Visual Toolkit</h4>
+            <p>Annotate Liquidity, MSS, BOS, and FVG instantly. No complex After Effects keyframing required.</p>
+          </article>
+
+          <article class="sub-card">
+            <div class="sub-preview">
+              <div style="display: grid; gap: 8px; font-family: var(--font-mono); font-size: 0.8125rem; color: var(--muted);">
+                <div style="display:flex; justify-content:space-between;"><span>0:00</span><span>0:15</span><span>0:30</span><span>1:00</span></div>
+                <div class="mock-track" style="height:22px;"></div>
+                <div class="mock-track" style="height:22px;"></div>
+                <div class="mock-track" style="height:22px;"></div>
+                <div class="mock-track" style="height:22px;"></div>
+              </div>
+            </div>
+            <h4>Multi-Track Timeline &amp; Camera Motion</h4>
+            <p>Record voiceovers directly in-app, sync audio waveforms to price action, and pan seamlessly between multi-timeframe setups.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Testimonials & Metrics -->
+    <section class="proof-band" id="docs">
+      <div class="wrap">
+        <h2 class="band-title">Loved by Over 24,000 Trading Educators &amp; Creators</h2>
+
+        <div class="testimonials-grid">
+          <article class="t-card">
+            <div class="t-head">
+              <div class="t-avatar">FX</div>
+              <div>
+                <div class="t-name">Mercer FX</div>
+                <div class="t-role">160K followers</div>
+              </div>
+            </div>
+            <p class="t-quote">I used to spend 2 hours in After Effects for a 30-second reel. With ChartFlow, I build the exact setup, record the voiceover, and export a vertical 9:16 video in 5 minutes.</p>
+          </article>
+
+          <article class="t-card">
+            <div class="t-head">
+              <div class="t-avatar">▲</div>
+              <div>
+                <div class="t-name">Alpha SMC Academy</div>
+                <div class="t-role">Trading Educator</div>
+              </div>
+            </div>
+            <p class="t-quote">The only tool that gets candle math right. Being able to demonstrate MSS, sweeps, and FVG directly from actual OHLC data is a game-changer for my students.</p>
+          </article>
+
+          <article class="t-card">
+            <div class="t-head">
+              <div class="t-avatar">LT</div>
+              <div>
+                <div class="t-name">London Trader Labs</div>
+                <div class="t-role">Content Studio</div>
+              </div>
+            </div>
+            <p class="t-quote">ChartFlow has tripled our content output on TikTok and YouTube Shorts. The 60 FPS vertical video export quality is unmatched.</p>
+          </article>
+        </div>
+
+        <div class="metrics-line">
+          <strong>3.2M+</strong> Views generated across social media · <strong>140,000+</strong> videos exported · <strong>98.4%</strong> user satisfaction
+        </div>
+      </div>
+    </section>
+
+    <!-- Closing Conversion Band -->
+    <section class="closing-band" id="signup">
+      <div class="wrap">
+        <h2>Start animating today — no credit card required.</h2>
+        <p>Build OHLC sequences, extract screenshots with Vision AI, and export 9:16 MP4s from one dark workstation.</p>
+        <div class="hero-actions" style="margin-bottom: 0;">
+          <button type="button" class="cta-primary" onclick="openAuth('register')">Create an Animation — Free →</button>
+          <a href="#pricing" class="cta-secondary">Compare Plans</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="pricing">
+    <div class="wrap">
+      <div class="footer-top">
+        <div class="footer-brand">
+          <a href="#" class="brand-mark">
+            <svg width="18" height="18" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <rect x="2" y="6" width="3" height="8" rx="1" fill="#19c37d" />
+              <rect x="7" y="2" width="3" height="12" rx="1" fill="#eef2f6" />
+              <rect x="12" y="5" width="2" height="7" rx="1" fill="#ef4444" />
+            </svg>
+            ChartFlow
+          </a>
+          <p>Bring market movements to life. High-density OHLC chart animation studio for traders and educators.</p>
+        </div>
+
+        <div class="footer-col">
+          <h4>Product</h4>
+          <ul>
+            <li><a href="#features">Animation Editor</a></li>
+            <li><a href="#engine">Pattern Builder</a></li>
+            <li><a href="#showcase">AI Studio</a></li>
+            <li><a href="#pricing">Pricing &amp; Plans</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Workflows</h4>
+          <ul>
+            <li><a href="#showcase">Screenshot-to-Animation</a></li>
+            <li><a href="#engine">Multi-Timeframe Sync</a></li>
+            <li><a href="#templates">SMC &amp; ICT Templates</a></li>
+            <li><a href="#features">Export Studio</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Resources</h4>
+          <ul>
+            <li><a href="#docs">OHLC Schema Docs</a></li>
+            <li><a href="#docs">Keyboard Shortcuts</a></li>
+            <li><a href="#docs">Creator Showcase</a></li>
+            <li><a href="#signup">Support</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Legal</h4>
+          <ul>
+            <li><a href="#pricing">Terms of Service</a></li>
+            <li><a href="#pricing">Privacy Policy</a></li>
+            <li><a href="#pricing">Risk Disclosure</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>© 2026 ChartFlow Inc. · Version 2.4 · Creative Workstation</span>
+        <span class="status-dot">Status: Operational</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Auth Modal -->
+  <dialog id="authModal">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+      <strong id="authTitle" style="font-size:1.25rem;">Sign in to ChartFlow</strong>
+      <button type="button" class="btn-ghost" onclick="document.getElementById('authModal').close()">Close</button>
+    </div>
+    <form onsubmit="event.preventDefault(); document.getElementById('authModal').close();">
+      <div class="field" id="brandField" style="display:none;">
+        <label for="brandInput">Workspace / Brand Name</label>
+        <input id="brandInput" type="text" placeholder="e.g., FX Academy" />
+      </div>
+      <div class="field">
+        <label for="emailInput">Email Address</label>
+        <input id="emailInput" type="email" required placeholder="name@workstation.com" />
+      </div>
+      <div class="field">
+        <label for="passInput">Password</label>
+        <input id="passInput" type="password" required placeholder="••••••••••••" />
+      </div>
+      <button type="submit" class="cta-primary" style="width:100%; justify-content:center;" id="authSubmit">Sign In to Workspace</button>
+    </form>
+  </dialog>
+
+  <script>
+    const pins = document.querySelectorAll(".pin");
+    const candleGroups = document.querySelectorAll(".candle-bar");
+    pins.forEach((pin) => {
+      pin.addEventListener("click", () => {
+        pins.forEach((p) => p.classList.remove("active"));
+        pin.classList.add("active");
+        const focus = pin.dataset.focus;
+        candleGroups.forEach((g) => {
+          const match = focus === "ohlc" || focus === "timeline" || focus === "export" || g.dataset.group === focus;
+          g.classList.toggle("dimmed", !match);
+        });
+      });
+    });
+
+    let playing = false;
+    let progress = 22;
+    let timer = null;
+    const playhead = document.getElementById("playhead");
+    const miniPlayBtn = document.getElementById("miniPlayBtn");
+    const togglePlayback = document.getElementById("togglePlayback");
+
+    function renderPlayhead() {
+      playhead.style.left = `${progress}%`;
+      const secs = ((progress / 100) * 12).toFixed(2).padStart(5, "0");
+      miniPlayBtn.textContent = `00:${secs} / 00:12.00 · ${playing ? "Pause" : "Play"}`;
+      togglePlayback.textContent = playing ? "❚❚ Pause Demo" : "▶ Play Timeline Demo";
+    }
+
+    function setPlayback(state) {
+      playing = state;
+      clearInterval(timer);
+      if (playing) {
+        timer = setInterval(() => {
+          progress = progress >= 94 ? 6 : progress + 1.5;
+          renderPlayhead();
+        }, 90);
+      }
+      renderPlayhead();
+    }
+
+    miniPlayBtn.addEventListener("click", () => setPlayback(!playing));
+    togglePlayback.addEventListener("click", () => setPlayback(!playing));
+    renderPlayhead();
+
+    const modeData = {
+      seq: { open: "1.08820", high: "1.08865", low: "1.08610", close: "1.08635", dur: "0.85s", ease: "Ease In-Out", y: 34, h: 52 },
+      body: { open: "1.08800", high: "1.08890", low: "1.08620", close: "1.08650", dur: "0.65s", ease: "Cubic Out", y: 28, h: 64 },
+      wick: { open: "1.08850", high: "1.08910", low: "1.08590", close: "1.08620", dur: "0.95s", ease: "Expo Out", y: 44, h: 36 },
+      live: { open: "1.08810", high: "1.08875", low: "1.08605", close: "1.08640", dur: "1.10s", ease: "Spring", y: 31, h: 58 }
+    };
+
+    const bodyRect = document.getElementById("inspectorBody");
+    document.querySelectorAll(".mode-pill").forEach((pill) => {
+      pill.addEventListener("click", () => {
+        document.querySelectorAll(".mode-pill").forEach((p) => p.classList.remove("active"));
+        pill.classList.add("active");
+        const m = modeData[pill.dataset.mode];
+        document.getElementById("valOpen").textContent = m.open;
+        document.getElementById("valHigh").textContent = m.high;
+        document.getElementById("valLow").textContent = m.low;
+        document.getElementById("valClose").textContent = m.close;
+        document.getElementById("valDur").textContent = m.dur;
+        document.getElementById("valEase").textContent = m.ease;
+        bodyRect.setAttribute("y", m.y);
+        bodyRect.setAttribute("height", m.h);
+      });
+    });
+
+    const sections = ["features", "engine", "templates", "showcase", "pricing", "docs"]
+      .map((id) => document.getElementById(id))
+      .filter(Boolean);
+    const navLinks = [...document.querySelectorAll(".nav-links a")];
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          const id = entry.target.id;
+          navLinks.forEach((a) => a.classList.toggle("active", a.getAttribute("href") === `#${id}`));
+        }
+      });
+    }, { rootMargin: "-35% 0px -55% 0px" });
+
+    sections.forEach((sec) => observer.observe(sec));
+
+    function openAuth(mode) {
+      const isReg = mode === "register";
+      document.getElementById("authTitle").textContent = isReg ? "Create your ChartFlow account" : "Sign in to ChartFlow";
+      document.getElementById("brandField").style.display = isReg ? "grid" : "none";
+      document.getElementById("authSubmit").textContent = isReg ? "Create Free Account →" : "Sign In to Workspace";
+      document.getElementById("authModal").showModal();
+    }
+  </script>
+</body>
+</html>
