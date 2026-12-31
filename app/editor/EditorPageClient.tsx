@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { projectsService } from '@/src/services/projectsService';
 import { AnimationEditorLayout } from '@/src/components/editor/AnimationEditorLayout';
+import { clearInvalidStoredProject, isValidProjectId } from '@/src/utils/navigation';
 
 export function EditorPageClient() {
   const router = useRouter();
@@ -16,15 +17,13 @@ export function EditorPageClient() {
         setLoading(true);
         setError(null);
 
-        // Check localStorage for lastProjectId, but clear if invalid
-        let lastProjectId = localStorage.getItem('lastProjectId');
+        // Clear any invalid stored project IDs
+        clearInvalidStoredProject();
         
-        if (lastProjectId === 'undefined' || lastProjectId === null || lastProjectId?.trim() === '') {
-          lastProjectId = null;
-          localStorage.removeItem('lastProjectId');
-        }
+        // Check localStorage for lastProjectId
+        const lastProjectId = localStorage.getItem('lastProjectId');
         
-        if (lastProjectId) {
+        if (lastProjectId && isValidProjectId(lastProjectId)) {
           try {
             // Verify the project still exists
             await projectsService.getProject(lastProjectId);

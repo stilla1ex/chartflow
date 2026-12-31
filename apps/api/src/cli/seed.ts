@@ -107,6 +107,60 @@ function getMinimalSceneDocument() {
   };
 }
 
+/**
+ * Convert Y pixel coordinate to price using the formula:
+ * price = 1.09100 - (y - 26) / 30000
+ */
+function yPixelToPrice(y: number): number {
+  return 1.09100 - (y - 26) / 30000;
+}
+
+/**
+ * Generate 18 EUR/USD candles with realistic price action.
+ * Data format: [x, openY, closeY, highY, lowY] pixels.
+ * Converts Y to price, generates OHLC values.
+ */
+function generateEURUSDCandles() {
+  const candleData = [
+    { x: 100, openY: 500, closeY: 480, highY: 510, lowY: 470 },
+    { x: 200, openY: 480, closeY: 490, highY: 495, lowY: 475 },
+    { x: 300, openY: 490, closeY: 470, highY: 500, lowY: 460 },
+    { x: 400, openY: 470, closeY: 450, highY: 480, lowY: 440 },
+    { x: 500, openY: 450, closeY: 460, highY: 470, lowY: 445 },
+    { x: 600, openY: 460, closeY: 440, highY: 465, lowY: 430 },
+    { x: 700, openY: 440, closeY: 430, highY: 445, lowY: 420 },
+    { x: 800, openY: 430, closeY: 420, highY: 435, lowY: 410 },
+    { x: 900, openY: 420, closeY: 435, highY: 440, lowY: 415 },
+    { x: 1000, openY: 435, closeY: 445, highY: 450, lowY: 430 },
+    { x: 1100, openY: 445, closeY: 460, highY: 470, lowY: 440 },
+    { x: 1200, openY: 460, closeY: 450, highY: 465, lowY: 445 },
+    { x: 1300, openY: 450, closeY: 470, highY: 480, lowY: 445 },
+    { x: 1400, openY: 470, closeY: 485, highY: 495, lowY: 465 },
+    { x: 1500, openY: 485, closeY: 475, highY: 490, lowY: 470 },
+    { x: 1600, openY: 475, closeY: 490, highY: 500, lowY: 470 },
+    { x: 1700, openY: 490, closeY: 505, highY: 515, lowY: 485 },
+    { x: 1800, openY: 505, closeY: 495, highY: 510, lowY: 490 },
+  ];
+
+  return candleData.map((data, index) => {
+    const open = yPixelToPrice(data.openY);
+    const close = yPixelToPrice(data.closeY);
+    const high = yPixelToPrice(data.highY);
+    const low = yPixelToPrice(data.lowY);
+
+    return {
+      id: `candle-${index + 1}`,
+      open: parseFloat(open.toFixed(5)),
+      high: parseFloat(high.toFixed(5)),
+      low: parseFloat(low.toFixed(5)),
+      close: parseFloat(close.toFixed(5)),
+      start: index * 1000, // 1 second per candle
+      duration: 1000,
+      colors: { wick: '#E0E0E0', body: '#1A1A1A' },
+    };
+  });
+}
+
 async function seed() {
   try {
     // Check if production
@@ -179,6 +233,39 @@ async function seed() {
 
       if (existingProject) {
         logger.info(`  Project already exists: ${project.title}`);
+        
+        // Special handling for EUR/USD: seed with candles if never edited
+        if (project.title === 'EUR/USD Liquidity Sweep & MSS Breakdown' && 
+            (existingProject.scene as any).candles.length === 0 && 
+            existingProject.version === 0) {
+          logger.info(`  🔄 Seeding EUR/USD project with 18 candles and 5 tracks...`);
+          
+          const candlesBefore = (existingProject.scene as any).candles.length;
+          
+          // Create scene with 18 EUR/USD candles
+          const updatedScene = {
+            ...(existingProject.scene as any),
+            candles: generateEURUSDCandles(),
+            timelineTracks: [
+              { id: crypto.randomUUID(), objectId: crypto.randomUUID(), objectName: 'Audio', clips: [], locked: false, visible: true },
+              { id: crypto.randomUUID(), objectId: crypto.randomUUID(), objectName: 'Annotations', clips: [], locked: false, visible: true },
+              { id: crypto.randomUUID(), objectId: crypto.randomUUID(), objectName: 'Drawings', clips: [], locked: false, visible: true },
+              { id: crypto.randomUUID(), objectId: crypto.randomUUID(), objectName: 'Candles', clips: [], locked: false, visible: true },
+              { id: crypto.randomUUID(), objectId: crypto.randomUUID(), objectName: 'Camera', clips: [], locked: false, visible: true },
+            ],
+          };
+
+          // Update project with seeded data
+          await db
+            .update(schema.projects)
+            .set({
+              scene: updatedScene,
+              version: 1, // Increment version since we edited it
+            })
+            .where(eq(schema.projects.id, existingProject.id));
+
+          logger.success(`  ✅ EUR/USD seeded: ${candlesBefore} → ${updatedScene.candles.length} candles, 5 tracks added`);
+        }
         continue;
       }
 

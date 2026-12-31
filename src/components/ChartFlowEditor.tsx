@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { TopNav } from './editor/TopNav';
 import { DashboardView } from './views/DashboardView';
 import { TemplatesView } from './views/TemplatesView';
@@ -12,12 +13,19 @@ import { AIStudioView } from './views/AIStudioView';
 import { AnimationEditorLayout } from './editor/AnimationEditorLayout';
 
 export function ChartFlowEditor() {
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState('Dashboard');
   const [showSettings, setShowSettings] = useState(false);
 
   const handleTabChange = (tab: string) => {
     setShowSettings(false);
     setActiveTab(tab);
+  };
+
+  const handleOpenEditor = (projectId: string) => {
+    // Navigate to the specific project
+    localStorage.setItem('lastProjectId', projectId);
+    router.push(`/editor/${projectId}`);
   };
 
   return (
@@ -42,13 +50,13 @@ export function ChartFlowEditor() {
       ) : (
         <>
           {activeTab === 'Dashboard' && (
-            <DashboardView onOpenEditor={() => handleTabChange('Animation Editor')} />
+            <DashboardView onOpenEditor={handleOpenEditor} />
           )}
           {activeTab === 'Animation Editor' && (
             <AnimationEditorLayout hideTopBar />
           )}
           {activeTab === 'Templates' && (
-            <TemplatesView onOpenEditor={() => handleTabChange('Animation Editor')} />
+            <TemplatesView onOpenEditor={handleOpenEditor} />
           )}
           {activeTab === 'Export Studio' && (
             <ExportStudioView />
@@ -57,11 +65,11 @@ export function ChartFlowEditor() {
             <MediaLibraryView />
           )}
           {activeTab === 'Pattern Builder' && (
-            <PatternBuilderView onOpenEditor={() => handleTabChange('Animation Editor')} />
+            <PatternBuilderView onOpenEditor={handleOpenEditor} />
           )}
           {activeTab === 'AI Studio' && (
             <AIStudioView
-              onOpenEditor={() => handleTabChange('Animation Editor')}
+              onOpenEditor={handleOpenEditor}
               onOpenExport={() => handleTabChange('Export Studio')}
             />
           )}

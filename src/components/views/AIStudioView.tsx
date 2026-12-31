@@ -340,7 +340,7 @@ const TRACKS = [
 ];
 
 interface AIStudioViewProps {
-  onOpenEditor?: () => void;
+  onOpenEditor?: (projectId: string) => void;
   onOpenExport?: () => void;
 }
 
@@ -361,6 +361,16 @@ export function AIStudioView({ onOpenEditor, onOpenExport }: AIStudioViewProps) 
   const handleGenerate = () => {
     setGenerating(true);
     setTimeout(() => { setGenerating(false); setGenerated(true); }, 2000);
+  };
+  
+  const handleEditInTimeline = () => {
+    // TODO: Create project from AI-generated content
+    console.warn('Edit in timeline not yet implemented');
+  };
+  
+  const handleSendToEditor = () => {
+    // TODO: Create project from AI-generated content and open editor
+    console.warn('Send to editor not yet implemented');
   };
 
   return (
@@ -474,7 +484,7 @@ export function AIStudioView({ onOpenEditor, onOpenExport }: AIStudioViewProps) 
               <div className="ai-right-header">
                 <div className="ai-right-title">Generated Preview — EUR/USD London Session Sweep</div>
                 <div className="ai-gen-badge">Generated • 100% Editable</div>
-                <button className="ai-btn-edit" onClick={onOpenEditor}>
+                <button className="ai-btn-edit" onClick={handleEditInTimeline}>
                   <Pencil size={13} strokeWidth={1.5}/>Edit in Main Timeline
                 </button>
               </div>
@@ -520,7 +530,7 @@ export function AIStudioView({ onOpenEditor, onOpenExport }: AIStudioViewProps) 
 
               {/* Footer */}
               <div className="ai-footer">
-                <button className="ai-btn-send" onClick={onOpenEditor}>
+                <button className="ai-btn-send" onClick={handleSendToEditor}>
                   <Send size={14} strokeWidth={1.5}/>Send to Main Editor Timeline
                 </button>
                 <div className="ai-footer-right">

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { LayoutGrid, Play, PanelsTopLeft, Download, Undo2, Redo2, ChartCandlestick, ArrowUp, SkipBack, Eye, Settings, Users, Pause, Mic, Plus } from 'lucide-react';
 import { useChartStore } from '@/src/store/useChartStore';
 
@@ -365,6 +366,7 @@ export function TopBar({ rightSlot }: { rightSlot?: React.ReactNode }) {
   const [activeTab, setActiveTab] = useState('Animation Editor');
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [editTitle, setEditTitle] = useState('');
+  const router = useRouter();
 
   // Store subscriptions
   const currentProject = useChartStore((state) => state.currentProject);
@@ -380,6 +382,33 @@ export function TopBar({ rightSlot }: { rightSlot?: React.ReactNode }) {
   const seek = useChartStore((state) => state.seek);
   const undo = useChartStore((state) => state.undo);
   const redo = useChartStore((state) => state.redo);
+
+  const handleTabChange = (tab: string) => {
+    setActiveTab(tab);
+    switch (tab) {
+      case 'Dashboard':
+        router.push('/dashboard');
+        break;
+      case 'Animation Editor':
+        router.push('/editor');
+        break;
+      case 'Templates':
+        router.push('/templates');
+        break;
+      case 'Export Studio':
+        router.push('/export');
+        break;
+      case 'Media Library':
+        router.push('/media');
+        break;
+      case 'Pattern Builder':
+        router.push('/patterns');
+        break;
+      case 'AI Studio':
+        router.push('/ai-studio');
+        break;
+    }
+  };
 
   // Playback simulation
   useEffect(() => {
@@ -454,7 +483,7 @@ export function TopBar({ rightSlot }: { rightSlot?: React.ReactNode }) {
                   <button
                     key={tab.id}
                     className={`topnav-tab ${activeTab === tab.id ? 'active' : ''}`}
-                    onClick={() => setActiveTab(tab.id)}
+                    onClick={() => handleTabChange(tab.id)}
                   >
                     <IconComponent size={16} />
                     <span>{tab.label}</span>

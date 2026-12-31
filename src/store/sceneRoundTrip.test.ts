@@ -470,5 +470,88 @@ describe('Scene Round-Trip Conversion - Strict Equality', () => {
     expect(restoredScene.candles).toHaveLength(1);
     expect(restoredScene.candles[0].id).toBe('c1');
   });
+
+  it('should preserve data with ZERO tracks but WITH global data (data-loss scenario)', () => {
+    // CRITICAL: This tests the scenario where zero timeline tracks exist but there IS global data
+    // This would cause DATA LOSS if not handled correctly
+    const originalScene: SceneDocumentType = {
+      schemaVersion: 1,
+      id: '550e8400-e29b-41d4-a716-446655440008',
+      projectId: 'project-zero-tracks-with-data',
+      canvas: { width: 1920, height: 1080, aspectRatio: '16:9' },
+      fps: 30,
+      duration: 10000,
+      candles: [
+        { id: 'c1', open: 100, high: 110, low: 95, close: 105, start: 1000, duration: 5000, colors: { wick: '#888', body: '#000' } },
+        { id: 'c2', open: 105, high: 115, low: 100, close: 112, start: 6000, duration: 5000, colors: { wick: '#888', body: '#000' } },
+      ],
+      drawings: [
+        { id: 'd1', type: 'trendline', x: 10, y: 20, width: 100, height: 150, color: '#FF0000', borderWidth: 2, opacity: 0.9, rotation: 0, content: undefined },
+      ],
+      annotations: [
+        { id: 'a1', type: 'fvg', startCandleIndex: 0, endCandleIndex: 1, highPrice: 110, lowPrice: 100, color: '#FF00FF', label: 'FVG', direction: 'bullish' },
+      ],
+      cameraKeyframes: [
+        { time: 0, zoom: 1, x: 0, y: 0, easing: 'linear' },
+        { time: 5000, zoom: 1.5, x: 50, y: 100, easing: 'linear' },
+      ],
+      timelineTracks: [], // ZERO TRACKS
+      exportSettings: { format: 'mp4', quality: 'high', fps: 30, aspectRatio: '16:9' },
+      createdAt: '2024-01-01T00:00:00Z',
+      updatedAt: '2024-01-01T00:00:00Z',
+    };
+
+    const mockProjectData: ProjectData = {
+      id: 'project-zero-tracks-with-data',
+      workspaceId: 'ws-1',
+      title: 'Zero Tracks Project',
+      ratio: '16:9',
+      duration: 10000,
+      fps: 30,
+      tags: [],
+      version: 1,
+      createdAt: '2024-01-01T00:00:00Z',
+      updatedAt: '2024-01-01T00:00:00Z',
+      scene: originalScene,
+      deletedAt: null,
+    };
+
+    // Convert to project
+    const project = sceneToProject(originalScene, mockProjectData);
+
+    // ASSERT: When there are zero tracks, we should create a default track to hold the data
+    expect(project.tracks.length).toBeGreaterThan(0);
+    
+    // Data should be accessible from the first track
+    expect(project.tracks[0].candles).toBeDefined();
+    expect(project.tracks[0].candles).toHaveLength(2);
+    expect(project.tracks[0].drawings).toBeDefined();
+    expect(project.tracks[0].drawings).toHaveLength(1);
+    expect(project.tracks[0].annotations).toBeDefined();
+    expect(project.tracks[0].annotations).toHaveLength(1);
+    expect(project.tracks[0].cameraKeyframes).toBeDefined();
+    expect(project.tracks[0].cameraKeyframes).toHaveLength(2);
+
+    // Convert back to scene
+    const restoredScene = projectToScene(project, 'project-zero-tracks-with-data', originalScene.id);
+
+    // ASSERT: All data should be preserved, NO data loss
+    expect(restoredScene.candles).toHaveLength(2);
+    expect(restoredScene.candles[0].id).toBe('c1');
+    expect(restoredScene.candles[1].id).toBe('c2');
+
+    expect(restoredScene.drawings).toHaveLength(1);
+    expect(restoredScene.drawings[0].id).toBe('d1');
+
+    expect(restoredScene.annotations).toHaveLength(1);
+    expect(restoredScene.annotations[0].id).toBe('a1');
+
+    expect(restoredScene.cameraKeyframes).toHaveLength(2);
+    expect(restoredScene.cameraKeyframes[0].zoom).toBe(1);
+    expect(restoredScene.cameraKeyframes[1].zoom).toBe(1.5);
+
+    // ASSERT: We should have created at least one track to hold the data
+    expect(restoredScene.timelineTracks.length).toBeGreaterThan(0);
+  });
 });
 

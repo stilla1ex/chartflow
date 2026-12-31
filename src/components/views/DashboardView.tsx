@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   LayoutGrid, House, Users, Archive, Search, ArrowDownUp, ChevronDown,
   Plus, Upload, Play, Pencil, Ellipsis, Loader,
@@ -415,7 +416,7 @@ const styles = `
   }
 `;
 
-function ProjectCard({ project, onOpen, chartIndex }: { project: ProjectData; onOpen: () => void; chartIndex: number }) {
+function ProjectCard({ project, onOpen, chartIndex }: { project: ProjectData; onOpen: (projectId?: string) => void; chartIndex: number }) {
   const Chart = CHARTS[chartIndex % CHARTS.length];
   const isWide = WIDE_RATIOS.includes(project.ratio);
   const edited = new Date(project.updatedAt);
@@ -433,7 +434,7 @@ function ProjectCard({ project, onOpen, chartIndex }: { project: ProjectData; on
   const meta = `${project.ratio} • ${(project.duration / 1000).toFixed(0)}s • ${project.fps} FPS`;
 
   return (
-    <div className="db-card" onClick={onOpen}>
+    <div className="db-card" onClick={() => onOpen(project.id)}>
       <div className="db-card-thumb">
         <div className="db-card-thumb-inner" style={isWide
           ? { width: '100%', maxWidth: 459, height: 226 }
@@ -452,7 +453,10 @@ function ProjectCard({ project, onOpen, chartIndex }: { project: ProjectData; on
           <div className="db-card-edited">{`Edited ${editedText}`}</div>
           <div className="db-card-actions" onClick={(e) => e.stopPropagation()}>
             <button className="db-action-btn" title="Preview"><Play size={16} strokeWidth={1.5} /></button>
-            <button className="db-action-btn" title="Edit" onClick={onOpen}><Pencil size={16} strokeWidth={1.5} /></button>
+            <button className="db-action-btn" title="Edit" onClick={(e) => {
+              e.stopPropagation();
+              onOpen(project.id);
+            }}><Pencil size={16} strokeWidth={1.5} /></button>
             <button className="db-action-btn" title="More"><Ellipsis size={16} strokeWidth={1.5} /></button>
           </div>
         </div>
@@ -462,12 +466,48 @@ function ProjectCard({ project, onOpen, chartIndex }: { project: ProjectData; on
 }
 
 interface DashboardViewProps {
-  onOpenEditor: () => void;
+  onOpenEditor: (projectId: string) => void;
 }
 
 export function DashboardView({ onOpenEditor }: DashboardViewProps) {
+  const router = useRouter();
   const [projects, setProjects] = useState<ProjectData[]>([]);
   const [loading, setLoading] = useState(true);
+  const [creating, setCreating] = useState(false);
+
+  const handleOpenProject = (projectId?: string) => {
+    // Store the project ID and navigate to editor
+    if (!projectId) return;
+    localStorage.setItem('lastProjectId', projectId);
+    router.push(`/editor/${projectId}`);
+  };
+  
+  const handleNewProject = async () => {
+    if (creating) return;
+    
+    try {
+      setCreating(true);
+      setError(null);
+      
+      // Create new project with defaults
+      const newProject = await projectsService.createProject({
+        title: 'Untitled Project',
+        ratio: '16:9',
+        duration: 10000,
+        fps: 60,
+        tags: [],
+      });
+      
+      // Navigate to the new project
+      onOpenEditor(newProject.id);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Failed to create project';
+      setError(message);
+    } finally {
+      setCreating(false);
+    }
+  };
+  
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [activeChip, setActiveChip] = useState('All Ratios');
@@ -565,9 +605,23 @@ export function DashboardView({ onOpenEditor }: DashboardViewProps) {
             </button>
 
             <div className="db-header-actions">
-              <button className="db-btn-primary" onClick={onOpenEditor}>
-                <Plus size={16} strokeWidth={1.5} />
-                New Project
+              <button 
+                className="db-btn-primary" 
+                onClick={handleNewProject}
+                disabled={creating}
+                style={creating ? { opacity: 0.6, cursor: 'not-allowed' } : {}}
+              >
+                {creating ? (
+                  <>
+                    <Loader size={16} strokeWidth={1.5} className="animate-spin" />
+                    Creating...
+                  </>
+                ) : (
+                  <>
+                    <Plus size={16} strokeWidth={1.5} />
+                    New Project
+                  </>
+                )}
               </button>
               <button className="db-btn-outlined">
                 <Upload size={16} strokeWidth={1.5} />
@@ -605,9 +659,23 @@ export function DashboardView({ onOpenEditor }: DashboardViewProps) {
             {!loading && !error && projects.length === 0 && (
               <div className="db-empty">
                 <div>No projects found</div>
-                <button className="db-btn-primary" onClick={onOpenEditor}>
-                  <Plus size={16} strokeWidth={1.5} />
-                  Create First Project
+                <button 
+                  className="db-btn-primary" 
+                  onClick={handleNewProject}
+                  disabled={creating}
+                  style={creating ? { opacity: 0.6, cursor: 'not-allowed' } : {}}
+                >
+                  {creating ? (
+                    <>
+                      <Loader size={16} strokeWidth={1.5} className="animate-spin" />
+                      Creating...
+                    </>
+                  ) : (
+                    <>
+                      <Plus size={16} strokeWidth={1.5} />
+                      Create First Project
+                    </>
+                  )}
                 </button>
               </div>
             )}
@@ -618,7 +686,7 @@ export function DashboardView({ onOpenEditor }: DashboardViewProps) {
                   <ProjectCard
                     key={p.id}
                     project={p}
-                    onOpen={onOpenEditor}
+                    onOpen={handleOpenProject}
                     chartIndex={i}
                   />
                 ))}

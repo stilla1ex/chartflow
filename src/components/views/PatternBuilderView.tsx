@@ -320,7 +320,7 @@ const css = `
 // ── Main ──────────────────────────────────────────────────────────────────────
 
 interface PatternBuilderViewProps {
-  onOpenEditor?: () => void;
+  onOpenEditor?: (projectId: string) => void;
 }
 
 export function PatternBuilderView({ onOpenEditor }: PatternBuilderViewProps) {
@@ -338,6 +338,11 @@ export function PatternBuilderView({ onOpenEditor }: PatternBuilderViewProps) {
   const addStage = () => {
     const n = stageCards.length + 1;
     setStageCards(c => [...c, { num:n, title:`Stage ${n} (Custom)`, time:'00:09.0 - 00:10.0s', anim:'Custom' }]);
+  };
+  
+  const handleSaveAndInsert = () => {
+    // TODO: Save pattern and insert into editor timeline
+    console.warn('Save and insert pattern not yet implemented');
   };
 
   return (
@@ -517,7 +522,7 @@ export function PatternBuilderView({ onOpenEditor }: PatternBuilderViewProps) {
               <button className="pb-footer-outlined">
                 <Play size={13} strokeWidth={1.5}/>Animate Sequence
               </button>
-              <button className="pb-footer-green" onClick={onOpenEditor}>
+              <button className="pb-footer-green" onClick={handleSaveAndInsert}>
                 Save &amp; Insert into Editor Timeline
               </button>
             </div>

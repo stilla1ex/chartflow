@@ -230,8 +230,8 @@ export async function setupProjectRoutes(app: FastifyInstance) {
       const { workspaceId } = await getAuthContext(request, reply);
       const { id } = request.params;
       
-      // Validate ID is not empty or 'undefined'
-      if (!id || id === 'undefined' || id.trim() === '') {
+      // Validate ID is not empty, 'undefined', or '[object Object]'
+      if (!id || id === 'undefined' || id === '[object Object]' || id.trim() === '') {
         return reply.status(400).send({
           error: 'INVALID_ID',
           message: 'Project ID must be a valid non-empty string',

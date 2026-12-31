@@ -336,7 +336,7 @@ function TemplateCard({ tpl, onUse, onPreview }: TemplateCardProps) {
 // ── Main ─────────────────────────────────────────────────────────────────────
 
 interface TemplatesViewProps {
-  onOpenEditor: () => void;
+  onOpenEditor: (projectId: string) => void;
 }
 
 export function TemplatesView({ onOpenEditor }: TemplatesViewProps) {
@@ -378,13 +378,24 @@ export function TemplatesView({ onOpenEditor }: TemplatesViewProps) {
       setUsing(templateId);
       const projectTitle = `Project from ${templates.find(t => t.id === templateId)?.name || 'Template'}`;
       const project = await templatesService.useTemplate(templateId, projectTitle);
-      onOpenEditor();
+      onOpenEditor(project.id);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to use template';
       setError(message);
     } finally {
       setUsing(null);
     }
+  };
+  
+  const handleCreateCustomTemplate = () => {
+    // TODO: Open template creation dialog or workflow
+    // For now, this is a no-op placeholder
+    console.warn('Create custom template not yet implemented');
+  };
+  
+  const handleSaveAsTemplate = () => {
+    // TODO: Save current project as template
+    console.warn('Save as template not yet implemented');
   };
 
   const filtered = templates.filter((t) => {
@@ -443,11 +454,11 @@ export function TemplatesView({ onOpenEditor }: TemplatesViewProps) {
             </div>
 
             <div className="tpl-header-actions">
-              <button className="tpl-btn-outlined">
+              <button className="tpl-btn-outlined" onClick={handleSaveAsTemplate}>
                 <Save size={16} strokeWidth={1.5} />
                 Save Current as Template
               </button>
-              <button className="tpl-btn-primary" onClick={onOpenEditor}>
+              <button className="tpl-btn-primary" onClick={handleCreateCustomTemplate}>
                 <Plus size={16} strokeWidth={1.5} />
                 Create Custom Template
               </button>

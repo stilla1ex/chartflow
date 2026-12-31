@@ -14,6 +14,13 @@ import { type Project } from '@/src/types/chart';
  * This ensures predictable, robust behavior independent of track naming.
  */
 export function sceneToProject(scene: SceneDocumentType, projectData: ProjectData): Project {
+  // If there are no timeline tracks but there IS global data, create a default track
+  // This prevents data loss when a project has candles/drawings/annotations/camera but no tracks
+  const timelineTracksToProcess = scene.timelineTracks.length === 0 && 
+    (scene.candles.length > 0 || scene.drawings.length > 0 || scene.annotations.length > 0 || scene.cameraKeyframes.length > 0)
+    ? [{ id: crypto.randomUUID(), objectId: crypto.randomUUID(), objectName: 'Main', clips: [], locked: false, visible: true }]
+    : scene.timelineTracks;
+
   return {
     id: projectData.id,
     name: projectData.title,
@@ -30,7 +37,7 @@ export function sceneToProject(scene: SceneDocumentType, projectData: ProjectDat
       exportBitrate: scene.exportSettings.bitrate || 8000,
     },
     // Convert each scene timeline track
-    tracks: scene.timelineTracks.map((t, trackIndex) => {
+    tracks: timelineTracksToProcess.map((t, trackIndex) => {
       const track: any = {
         id: t.id,
         name: t.objectName,
