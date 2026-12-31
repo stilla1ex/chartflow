@@ -359,35 +359,6 @@ const styles = `
   .projectbar-right-icons svg:hover {
     color: #E6E8EB;
   }
-    color: #11161F;
-    border: none;
-    padding: 0 14px;
-    font-weight: 600;
-  }
-
-  .projectbar-btn-export:hover {
-    filter: brightness(1.05);
-  }
-
-  .projectbar-btn-export svg {
-    width: 15px;
-    height: 15px;
-    stroke-width: 1.5;
-    color: currentColor;
-  }
-
-  .projectbar-right-icons {
-    display: flex;
-    align-items: center;
-    gap: 20px;
-  }
-
-  .projectbar-right-icons svg {
-    width: 18px;
-    height: 18px;
-    stroke-width: 1.5;
-    color: #9AA1AC;
-  }
 `;
 
 export function TopBar({ rightSlot }: { rightSlot?: React.ReactNode }) {

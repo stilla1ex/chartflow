@@ -5,6 +5,8 @@ export const metadata = {
   title: 'Animation Editor | ChartFlow',
 };
 
+export const instant = false;
+
 interface EditorPageProps {
   params: Promise<{ projectId: string }>;
 }
