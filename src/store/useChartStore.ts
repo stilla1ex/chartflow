@@ -118,8 +118,8 @@ export const useChartStore = create<ChartStoreState>()(
         projectVersion: 0,
         history: [cloneProject(project)],
         historyIndex: 0,
-        pendingChanges: true,
-        saveStatus: 'idle',
+        pendingChanges: false,
+        saveStatus: 'saved',
       }));
       get().saveToLocalStorage();
     },

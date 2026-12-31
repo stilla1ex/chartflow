@@ -22,15 +22,19 @@ export function sceneToProject(scene: SceneDocumentType, projectData: ProjectDat
       exportQuality: scene.exportSettings.quality as 'low' | 'medium' | 'high' | '4k',
       exportBitrate: scene.exportSettings.bitrate || 8000,
     },
-    tracks: [
-      // Candles track
-      {
-        id: 'track-candles',
-        name: 'Candles',
+    // Convert each scene timeline track with all data types attached
+    tracks: scene.timelineTracks.map((t) => {
+      const track: any = {
+        id: t.id,
+        name: t.objectName,
         type: 'candles' as const,
-        visible: true,
-        locked: false,
-        candles: scene.candles.map(c => ({
+        visible: t.visible,
+        locked: t.locked,
+      };
+
+      // Attach candles if present
+      if (scene.candles.length > 0) {
+        track.candles = scene.candles.map(c => ({
           id: c.id,
           timestamp: c.start,
           open: c.open,
@@ -42,16 +46,12 @@ export function sceneToProject(scene: SceneDocumentType, projectData: ProjectDat
           upperWick: c.high - Math.max(c.open, c.close),
           lowerWick: Math.min(c.open, c.close) - c.low,
           range: c.high - c.low,
-        })),
-      },
-      // Drawings track
-      {
-        id: 'track-drawings',
-        name: 'Drawings',
-        type: 'drawings' as const,
-        visible: true,
-        locked: false,
-        drawings: scene.drawings.map(d => ({
+        }));
+      }
+
+      // Attach drawings if present
+      if (scene.drawings.length > 0) {
+        track.drawings = scene.drawings.map(d => ({
           id: d.id,
           type: (d.type === 'hline' ? 'horizontal-line' : d.type === 'vline' ? 'vertical-line' : d.type === 'fib' ? 'fibonacci' : d.type) as 'trendline' | 'horizontal-line' | 'vertical-line' | 'rectangle' | 'arrow' | 'path' | 'text' | 'fibonacci',
           points: [
@@ -64,16 +64,12 @@ export function sceneToProject(scene: SceneDocumentType, projectData: ProjectDat
           fill: undefined,
           text: d.content,
           fontSize: 12,
-        })),
-      },
-      // Annotations track
-      {
-        id: 'track-annotations',
-        name: 'Annotations',
-        type: 'annotations' as const,
-        visible: true,
-        locked: false,
-        annotations: scene.annotations.map(a => ({
+        }));
+      }
+
+      // Attach annotations if present
+      if (scene.annotations.length > 0) {
+        track.annotations = scene.annotations.map(a => ({
           id: a.id,
           type: (a.type === 'orderblock' ? 'order-block' : a.type === 'liquidity' ? 'liquidity-sweep' : a.type) as 'fvg' | 'order-block' | 'mss' | 'liquidity-sweep' | 'bos' | 'structure',
           candleIndices: [a.startCandleIndex, a.endCandleIndex] as [number, number],
@@ -83,33 +79,23 @@ export function sceneToProject(scene: SceneDocumentType, projectData: ProjectDat
           lineWidth: 1,
           label: a.label || '',
           direction: a.direction as 'bullish' | 'bearish' | undefined,
-        })),
-      },
-      // Camera track
-      {
-        id: 'track-camera',
-        name: 'Camera',
-        type: 'camera' as const,
-        visible: true,
-        locked: false,
-        cameraKeyframes: scene.cameraKeyframes.map(k => ({
+        }));
+      }
+
+      // Attach camera keyframes if present
+      if (scene.cameraKeyframes.length > 0) {
+        track.cameraKeyframes = scene.cameraKeyframes.map(k => ({
           id: `keyframe-${k.time}`,
-          time: k.time / 1000, // Convert milliseconds to seconds
+          time: k.time / 1000,
           x: k.x,
           y: k.y,
           zoom: k.zoom,
           easing: (k.easing === 'easeIn' ? 'ease-in' : k.easing === 'easeOut' ? 'ease-out' : k.easing === 'easeInOut' ? 'ease-in-out' : 'linear') as 'linear' | 'ease-in' | 'ease-out' | 'ease-in-out' | { type: 'cubic-bezier'; x1: number; y1: number; x2: number; y2: number },
-        })),
-      },
-      // Timeline tracks from scene (for metadata)
-      ...scene.timelineTracks.map(t => ({
-        id: t.id,
-        name: t.objectName,
-        type: 'candles' as const,
-        visible: t.visible,
-        locked: t.locked,
-      })),
-    ],
+        }));
+      }
+
+      return track;
+    }),
   };
 }
 
@@ -130,7 +116,7 @@ export function projectToScene(project: Project, projectId: string, sceneId: str
     fps: project.settings.fps,
     duration: project.settings.duration,
     candles: project.tracks
-      .flatMap((t) => (t.type === 'candles' && t.candles ? t.candles : []))
+      .flatMap((t) => (t.candles ? t.candles : []))
       .map((c) => ({
         id: c.id,
         open: c.open,
@@ -142,7 +128,7 @@ export function projectToScene(project: Project, projectId: string, sceneId: str
         colors: { wick: '#E0E0E0', body: '#1A1A1A' },
       })),
     drawings: project.tracks
-      .flatMap((t) => (t.type === 'drawings' && t.drawings ? t.drawings : []))
+      .flatMap((t) => (t.drawings ? t.drawings : []))
       .filter(d => d)
       .map((d) => ({
         id: d.id,
@@ -152,13 +138,13 @@ export function projectToScene(project: Project, projectId: string, sceneId: str
         width: (d.points?.reduce((max, p) => Math.max(max, p.x), 0) ?? 0) - (d.points?.reduce((min, p) => Math.min(min, p.x), 0) ?? 0),
         height: (d.points?.reduce((max, p) => Math.max(max, p.y), 0) ?? 0) - (d.points?.reduce((min, p) => Math.min(min, p.y), 0) ?? 0),
         color: d.color || '#000000',
-        borderWidth: d.lineWidth || 1,
-        opacity: d.opacity || 1,
+        borderWidth: d.lineWidth !== undefined ? d.lineWidth : 1,
+        opacity: d.opacity !== undefined ? d.opacity : 1,
         rotation: 0,
         content: d.text,
       })),
     annotations: project.tracks
-      .flatMap((t) => (t.type === 'annotations' && t.annotations ? t.annotations : []))
+      .flatMap((t) => (t.annotations ? t.annotations : []))
       .filter(a => a)
       .map((a) => ({
         id: a.id,
@@ -172,7 +158,7 @@ export function projectToScene(project: Project, projectId: string, sceneId: str
         direction: a.direction as 'bullish' | 'bearish' | undefined,
       })),
     cameraKeyframes: project.tracks
-      .flatMap((t) => (t.type === 'camera' && t.cameraKeyframes ? t.cameraKeyframes : []))
+      .flatMap((t) => (t.cameraKeyframes ? t.cameraKeyframes : []))
       .filter(k => k)
       .map((k) => ({
         time: (k.time || 0) * 1000, // Convert seconds to milliseconds
