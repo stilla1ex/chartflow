@@ -1,12 +1,8 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
-import Fastify, { FastifyInstance } from 'fastify';
-import cors from '@fastify/cors';
+import { FastifyInstance } from 'fastify';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import * as schema from '../src/db/schema';
-import { setupProjectRoutes } from '../src/routes/projects';
-import { setupTemplateRoutes } from '../src/routes/templates';
-import { setupPatternRoutes } from '../src/routes/patterns';
-import { setupSettingsRoutes } from '../src/routes/settings';
+import { createApp } from '../src/appFactory';
 import { getTestDb } from './setup';
 import { eq } from 'drizzle-orm';
 
@@ -56,14 +52,7 @@ describe('Phase 2 & 3: Integration Tests (via Routes)', () => {
   beforeAll(async () => {
     const pool = await getTestDb();
     db = drizzle(pool, { schema }) as any;
-
-    app = Fastify({ logger: false });
-    await app.register(cors, { origin: 'http://localhost:3000', credentials: true });
-
-    await setupProjectRoutes(app);
-    await setupTemplateRoutes(app);
-    await setupPatternRoutes(app);
-    await setupSettingsRoutes(app);
+    app = await createApp(pool);
   });
 
   afterAll(async () => {

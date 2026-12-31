@@ -7,7 +7,7 @@ import {
   ListPatternsSchema,
   InsertPatternIntoProjectSchema,
 } from '@chartflow/shared';
-import { getDb, schema } from '../db/client';
+import { getDb, getDbFromRequest, schema } from '../db/client';
 import { ValidationError, NotFoundError, ConflictError, AuthenticationError } from '../utils/errors';
 import { logger } from '../utils/logger';
 import { generateRequestId } from '../utils/logger';
@@ -22,7 +22,7 @@ async function getAuthContext(request: FastifyRequest, reply: FastifyReply) {
     throw new AuthenticationError('No active session');
   }
 
-  const db = getDb();
+  const db = getDbFromRequest(request);
   const session = await db.query.sessions.findFirst({
     where: eq(schema.sessions.id, sessionId),
     with: { user: true, workspace: true },
@@ -45,7 +45,7 @@ export async function setupPatternRoutes(app: FastifyInstance) {
       const { workspaceId } = await getAuthContext(request, reply);
       const params = ListPatternsSchema.parse(request.query);
       
-      const db = getDb();
+      const db = getDbFromRequest(request);
 
       // Build query conditions
       let conditions: any[] = [and(isNull(schema.patterns.deletedAt))];
@@ -143,7 +143,7 @@ export async function setupPatternRoutes(app: FastifyInstance) {
         throw new ValidationError('Invalid pattern ID format');
       }
 
-      const db = getDb();
+      const db = getDbFromRequest(request);
       const pattern = await db
         .select()
         .from(schema.patterns)
@@ -192,7 +192,7 @@ export async function setupPatternRoutes(app: FastifyInstance) {
       const { userId, workspaceId } = await getAuthContext(request, reply);
       const body = CreatePatternSchema.parse(request.body);
 
-      const db = getDb();
+      const db = getDbFromRequest(request);
 
       // Check if pattern name already exists in workspace for this category
       const existing = await db
@@ -235,6 +235,18 @@ export async function setupPatternRoutes(app: FastifyInstance) {
       });
     } catch (error) {
       logger.error(`[${requestId}] Failed to create pattern`, error);
+      
+      // Handle Zod validation errors
+      if (error instanceof Error && error.name === 'ZodError') {
+        const zodError = error as any;
+        logger.warn('Validation error', { requestId, errors: zodError.errors });
+        return reply.status(400).send({
+          error: 'VALIDATION_ERROR',
+          message: 'Invalid request data',
+          details: zodError.errors,
+        });
+      }
+      
       if (error instanceof ValidationError) {
         return reply.status(400).send({ error: 'Validation Error', message: error.message });
       }
@@ -261,7 +273,7 @@ export async function setupPatternRoutes(app: FastifyInstance) {
         throw new ValidationError('Invalid pattern ID format');
       }
 
-      const db = getDb();
+      const db = getDbFromRequest(request);
 
       // Verify pattern exists and belongs to workspace
       const pattern = await db
@@ -351,7 +363,7 @@ export async function setupPatternRoutes(app: FastifyInstance) {
         throw new ValidationError('Invalid pattern ID format');
       }
 
-      const db = getDb();
+      const db = getDbFromRequest(request);
 
       // Verify pattern exists and belongs to workspace
       const pattern = await db
@@ -417,7 +429,7 @@ export async function setupPatternRoutes(app: FastifyInstance) {
         category,
       });
 
-      const db = getDb();
+      const db = getDbFromRequest(request);
 
       // Build query conditions
       let conditions: any[] = [
@@ -511,7 +523,7 @@ export async function setupPatternRoutes(app: FastifyInstance) {
         throw new ValidationError('Invalid project ID format');
       }
 
-      const db = getDb();
+      const db = getDbFromRequest(request);
 
       // Get pattern
       const pattern = await db
@@ -575,3 +587,4 @@ export async function setupPatternRoutes(app: FastifyInstance) {
     }
   });
 }
+

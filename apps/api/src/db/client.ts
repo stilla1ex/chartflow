@@ -15,6 +15,15 @@ export function getDb() {
   return db;
 }
 
+export function getDbFromRequest(request: any): NodePgDatabase<typeof schema> {
+  // If running in test mode with a decorated db, use that
+  if (request.db) {
+    return request.db;
+  }
+  // Otherwise use the global db
+  return getDb();
+}
+
 export async function initDb() {
   if (db) {
     return db;

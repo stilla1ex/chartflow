@@ -1,10 +1,10 @@
 import { FastifyInstance } from 'fastify';
-import { getDb } from '../db/client';
+import { getDb, getDbFromRequest } from '../db/client';
 
 export async function setupHealthRoutes(app: FastifyInstance) {
   app.get('/api/health', async (request, reply) => {
     try {
-      const db = getDb();
+      const db = getDbFromRequest(request);
       // Use a simple query to test database connection
       await db.query.users.findFirst() as any;
       

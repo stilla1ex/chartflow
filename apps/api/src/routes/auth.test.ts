@@ -1,26 +1,15 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
-import Fastify, { FastifyInstance } from 'fastify';
-import cors from '@fastify/cors';
-import { drizzle } from 'drizzle-orm/node-postgres';
-import * as schema from '../db/schema';
-import { setupAuthRoutes } from './auth';
-import { setupHealthRoutes } from './health';
+import { FastifyInstance } from 'fastify';
+import { createApp } from '../appFactory';
 import { getTestDb } from '../../tests/setup';
 
 let app: FastifyInstance;
-let db: ReturnType<typeof drizzle>;
 
 describe('Auth Routes', () => {
   beforeAll(async () => {
     // Setup Fastify app with test database
     const pool = await getTestDb();
-    db = drizzle(pool, { schema }) as any;
-    
-    app = Fastify({ logger: false });
-    await app.register(cors, { origin: 'http://localhost:3000', credentials: true });
-    
-    await setupHealthRoutes(app);
-    await setupAuthRoutes(app);
+    app = await createApp(pool);
   });
   
   afterAll(async () => {

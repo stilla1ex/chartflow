@@ -7,7 +7,7 @@ import {
   ListTemplatesSchema,
   SaveProjectAsTemplateSchema,
 } from '@chartflow/shared';
-import { getDb, schema } from '../db/client';
+import { getDb, getDbFromRequest, schema } from '../db/client';
 import { ValidationError, NotFoundError, ConflictError, AuthenticationError } from '../utils/errors';
 import { logger } from '../utils/logger';
 import { generateRequestId } from '../utils/logger';
@@ -22,7 +22,7 @@ async function getAuthContext(request: FastifyRequest, reply: FastifyReply) {
     throw new AuthenticationError('No active session');
   }
 
-  const db = getDb();
+  const db = getDbFromRequest(request);
   const session = await db.query.sessions.findFirst({
     where: eq(schema.sessions.id, sessionId),
     with: { user: true, workspace: true },
@@ -45,7 +45,7 @@ export async function setupTemplateRoutes(app: FastifyInstance) {
       const { workspaceId } = await getAuthContext(request, reply);
       const params = ListTemplatesSchema.parse(request.query);
       
-      const db = getDb();
+      const db = getDbFromRequest(request);
 
       // Build query conditions
       let conditions: any[] = [and(isNull(schema.templates.deletedAt))];
@@ -143,7 +143,7 @@ export async function setupTemplateRoutes(app: FastifyInstance) {
         throw new ValidationError('Invalid template ID format');
       }
 
-      const db = getDb();
+      const db = getDbFromRequest(request);
       const template = await db
         .select()
         .from(schema.templates)
@@ -192,7 +192,7 @@ export async function setupTemplateRoutes(app: FastifyInstance) {
       const { userId, workspaceId } = await getAuthContext(request, reply);
       const body = CreateTemplateSchema.parse(request.body);
 
-      const db = getDb();
+      const db = getDbFromRequest(request);
 
       // Check if template name already exists in workspace
       const existing = await db
@@ -235,6 +235,18 @@ export async function setupTemplateRoutes(app: FastifyInstance) {
       });
     } catch (error) {
       logger.error(`[${requestId}] Failed to create template`, error);
+      
+      // Handle Zod validation errors
+      if (error instanceof Error && error.name === 'ZodError') {
+        const zodError = error as any;
+        logger.warn('Validation error', { requestId, errors: zodError.errors });
+        return reply.status(400).send({
+          error: 'VALIDATION_ERROR',
+          message: 'Invalid request data',
+          details: zodError.errors,
+        });
+      }
+      
       if (error instanceof ValidationError) {
         return reply.status(400).send({ error: 'Validation Error', message: error.message });
       }
@@ -261,7 +273,7 @@ export async function setupTemplateRoutes(app: FastifyInstance) {
         throw new ValidationError('Invalid template ID format');
       }
 
-      const db = getDb();
+      const db = getDbFromRequest(request);
 
       // Verify template exists and belongs to workspace
       const template = await db
@@ -349,7 +361,7 @@ export async function setupTemplateRoutes(app: FastifyInstance) {
         throw new ValidationError('Invalid template ID format');
       }
 
-      const db = getDb();
+      const db = getDbFromRequest(request);
 
       // Verify template exists and belongs to workspace
       const template = await db
@@ -408,7 +420,7 @@ export async function setupTemplateRoutes(app: FastifyInstance) {
         throw new ValidationError('Invalid project ID format');
       }
 
-      const db = getDb();
+      const db = getDbFromRequest(request);
 
       // Get project
       const project = await db
@@ -491,17 +503,17 @@ export async function setupTemplateRoutes(app: FastifyInstance) {
     try {
       const { workspaceId } = await getAuthContext(request, reply);
       const { templateId } = request.params as { templateId: string };
-      const { projectName } = request.body as { projectName?: string };
+      const { projectTitle } = request.body as { projectTitle?: string };
 
       if (!templateId.match(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i)) {
         throw new ValidationError('Invalid template ID format');
       }
 
-      if (!projectName || projectName.trim().length === 0) {
-        throw new ValidationError('Project name is required');
+      if (!projectTitle || projectTitle.trim().length === 0) {
+        throw new ValidationError('Project title is required');
       }
 
-      const db = getDb();
+      const db = getDbFromRequest(request);
 
       // Get template
       const template = await db
@@ -528,7 +540,7 @@ export async function setupTemplateRoutes(app: FastifyInstance) {
         .insert(schema.projects)
         .values({
           workspaceId,
-          title: projectName.trim(),
+          title: projectTitle.trim(),
           ratio: (template[0] as any).ratio,
           duration: (template[0] as any).duration,
           fps: (template[0] as any).fps,
@@ -545,6 +557,18 @@ export async function setupTemplateRoutes(app: FastifyInstance) {
       });
     } catch (error) {
       logger.error(`[${requestId}] Failed to create project from template`, error);
+      
+      // Handle Zod validation errors
+      if (error instanceof Error && error.name === 'ZodError') {
+        const zodError = error as any;
+        logger.warn('Validation error', { requestId, errors: zodError.errors });
+        return reply.status(400).send({
+          error: 'VALIDATION_ERROR',
+          message: 'Invalid request data',
+          details: zodError.errors,
+        });
+      }
+      
       if (error instanceof ValidationError) {
         return reply.status(400).send({ error: 'Validation Error', message: error.message });
       }
@@ -558,3 +582,4 @@ export async function setupTemplateRoutes(app: FastifyInstance) {
     }
   });
 }
+

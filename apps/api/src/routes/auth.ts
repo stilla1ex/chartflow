@@ -6,7 +6,7 @@ import {
   ForgotPasswordSchema, 
   ResetPasswordSchema 
 } from '@chartflow/shared';
-import { getDb, schema } from '../db/client';
+import { getDb, getDbFromRequest, schema } from '../db/client';
 import { 
   hashPassword, 
   verifyPassword, 
@@ -35,7 +35,7 @@ export async function setupAuthRoutes(app: FastifyInstance) {
       const input = SignUpSchema.parse(request.body);
       logger.info('Signup attempt', { requestId, email: input.email });
       
-      const db = getDb();
+      const db = getDbFromRequest(request);
       
       // Check if user exists
       const existingUser = await db.query.users.findFirst({
@@ -113,6 +113,18 @@ export async function setupAuthRoutes(app: FastifyInstance) {
           details: error.details,
         });
       }
+      
+      // Handle Zod validation errors
+      if (error instanceof Error && error.name === 'ZodError') {
+        const zodError = error as any;
+        logger.warn('Validation error', { requestId, errors: zodError.errors });
+        return reply.status(400).send({
+          error: 'VALIDATION_ERROR',
+          message: 'Invalid request data',
+          details: zodError.errors,
+        });
+      }
+      
       logger.error('Signup failed', error, { requestId });
       return reply.status(500).send({
         error: 'INTERNAL_ERROR',
@@ -129,7 +141,7 @@ export async function setupAuthRoutes(app: FastifyInstance) {
       const input = SignInSchema.parse(request.body);
       logger.info('Signin attempt', { requestId, email: input.email });
       
-      const db = getDb();
+      const db = getDbFromRequest(request);
       
       // Find user
       const user = await db.query.users.findFirst({
@@ -202,6 +214,18 @@ export async function setupAuthRoutes(app: FastifyInstance) {
           message: error.message,
         });
       }
+      
+      // Handle Zod validation errors
+      if (error instanceof Error && error.name === 'ZodError') {
+        const zodError = error as any;
+        logger.warn('Validation error', { requestId, errors: zodError.errors });
+        return reply.status(400).send({
+          error: 'VALIDATION_ERROR',
+          message: 'Invalid request data',
+          details: zodError.errors,
+        });
+      }
+      
       logger.error('Signin failed', error, { requestId });
       return reply.status(500).send({
         error: 'INTERNAL_ERROR',
@@ -218,7 +242,7 @@ export async function setupAuthRoutes(app: FastifyInstance) {
       const sessionId = request.cookies[SESSION_COOKIE_NAME];
       
       if (sessionId) {
-        const db = getDb();
+        const db = getDbFromRequest(request);
         await db
           .delete(schema.sessions)
           .where(eq(schema.sessions.id, sessionId));
@@ -251,7 +275,7 @@ export async function setupAuthRoutes(app: FastifyInstance) {
         });
       }
       
-      const db = getDb();
+      const db = getDbFromRequest(request);
       const session = await db.query.sessions.findFirst({
         where: eq(schema.sessions.id, sessionId),
         with: {
@@ -304,7 +328,7 @@ export async function setupAuthRoutes(app: FastifyInstance) {
       const input = ForgotPasswordSchema.parse(request.body);
       logger.info('Forgot password request', { requestId, email: input.email });
       
-      const db = getDb();
+      const db = getDbFromRequest(request);
       
       // Find user
       const user = await db.query.users.findFirst({
@@ -348,6 +372,18 @@ export async function setupAuthRoutes(app: FastifyInstance) {
           message: error.message,
         });
       }
+      
+      // Handle Zod validation errors
+      if (error instanceof Error && error.name === 'ZodError') {
+        const zodError = error as any;
+        logger.warn('Validation error', { requestId, errors: zodError.errors });
+        return reply.status(400).send({
+          error: 'VALIDATION_ERROR',
+          message: 'Invalid request data',
+          details: zodError.errors,
+        });
+      }
+      
       logger.error('Forgot password failed', error, { requestId });
       return reply.status(500).send({
         error: 'INTERNAL_ERROR',
@@ -364,7 +400,7 @@ export async function setupAuthRoutes(app: FastifyInstance) {
       const input = ResetPasswordSchema.parse(request.body);
       logger.info('Reset password request', { requestId });
       
-      const db = getDb();
+      const db = getDbFromRequest(request);
       
       // Find token
       const resetToken = await db.query.passwordResetTokens.findFirst({
@@ -400,6 +436,18 @@ export async function setupAuthRoutes(app: FastifyInstance) {
           message: error.message,
         });
       }
+      
+      // Handle Zod validation errors
+      if (error instanceof Error && error.name === 'ZodError') {
+        const zodError = error as any;
+        logger.warn('Validation error', { requestId, errors: zodError.errors });
+        return reply.status(400).send({
+          error: 'VALIDATION_ERROR',
+          message: 'Invalid request data',
+          details: zodError.errors,
+        });
+      }
+      
       logger.error('Reset password failed', error, { requestId });
       return reply.status(500).send({
         error: 'INTERNAL_ERROR',

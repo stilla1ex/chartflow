@@ -9,7 +9,7 @@ import {
   SceneDocumentSchema,
   CreateSceneDocumentInputSchema,
 } from '@chartflow/shared';
-import { getDb, schema } from '../db/client';
+import { getDb, getDbFromRequest, schema } from '../db/client';
 import { ValidationError, NotFoundError, ConflictError, AuthenticationError } from '../utils/errors';
 import { logger } from '../utils/logger';
 import { generateRequestId } from '../utils/logger';
@@ -24,7 +24,7 @@ async function getAuthContext(request: FastifyRequest, reply: FastifyReply) {
     throw new AuthenticationError('No active session');
   }
 
-  const db = getDb();
+  const db = getDbFromRequest(request);
   const session = await db.query.sessions.findFirst({
     where: eq(schema.sessions.id, sessionId),
     with: { user: true, workspace: true },
@@ -47,7 +47,7 @@ export async function setupProjectRoutes(app: FastifyInstance) {
       const { session, workspaceId } = await getAuthContext(request, reply);
       const params = ListProjectsSchema.parse(request.query);
       
-      const db = getDb();
+      const db = getDbFromRequest(request);
       
       // Build where clause
       let whereConditions = [
@@ -143,7 +143,7 @@ export async function setupProjectRoutes(app: FastifyInstance) {
       const { session, workspaceId } = await getAuthContext(request, reply);
       const input = CreateProjectSchema.parse(request.body);
       
-      const db = getDb();
+      const db = getDbFromRequest(request);
 
       // Create initial scene document
       const sceneDocument = {
@@ -216,7 +216,7 @@ export async function setupProjectRoutes(app: FastifyInstance) {
       const { session, workspaceId } = await getAuthContext(request, reply);
       const { id } = request.params;
       
-      const db = getDb();
+      const db = getDbFromRequest(request);
       const project = await db.query.projects.findFirst({
         where: and(
           eq(schema.projects.id, id),
@@ -259,7 +259,7 @@ export async function setupProjectRoutes(app: FastifyInstance) {
       const { id } = request.params;
       const input = UpdateProjectSchema.parse(request.body);
       
-      const db = getDb();
+      const db = getDbFromRequest(request);
 
       // Verify project exists and belongs to workspace
       const existing = await db.query.projects.findFirst({
@@ -321,7 +321,7 @@ export async function setupProjectRoutes(app: FastifyInstance) {
         });
       }
       
-      const db = getDb();
+      const db = getDbFromRequest(request);
 
       const existing = await db.query.projects.findFirst({
         where: and(
@@ -375,7 +375,7 @@ export async function setupProjectRoutes(app: FastifyInstance) {
       const { session, workspaceId } = await getAuthContext(request, reply);
       const { id } = request.params;
       
-      const db = getDb();
+      const db = getDbFromRequest(request);
 
       const existing = await db.query.projects.findFirst({
         where: and(
@@ -420,7 +420,7 @@ export async function setupProjectRoutes(app: FastifyInstance) {
       const { session, workspaceId } = await getAuthContext(request, reply);
       const { id } = request.params;
       
-      const db = getDb();
+      const db = getDbFromRequest(request);
 
       const existing = await db.query.projects.findFirst({
         where: and(
@@ -465,7 +465,7 @@ export async function setupProjectRoutes(app: FastifyInstance) {
       const { id } = request.params;
       const input = SaveSceneSchema.parse(request.body);
       
-      const db = getDb();
+      const db = getDbFromRequest(request);
 
       const existing = await db.query.projects.findFirst({
         where: and(
@@ -538,6 +538,83 @@ export async function setupProjectRoutes(app: FastifyInstance) {
       return reply.status(500).send({
         error: 'INTERNAL_ERROR',
         message: 'Failed to save scene',
+      });
+    }
+  });
+
+  // Insert pattern into project
+  app.post('/api/projects/:projectId/patterns', async (request: FastifyRequest, reply: FastifyReply) => {
+    const requestId = generateRequestId();
+
+    try {
+      const { projectId } = request.params;
+      const { session, workspaceId } = await getAuthContext(request, reply);
+      const body = z.object({
+        pattern: z.object({
+          name: z.string(),
+          category: z.string(),
+          content: z.any(),
+        }),
+        position: z.object({
+          x: z.number(),
+          y: z.number(),
+        }),
+      }).parse(request.body);
+
+      const db = getDbFromRequest(request);
+
+      // Verify project exists and belongs to workspace
+      const project = await db.query.projects.findFirst({
+        where: and(
+          eq(schema.projects.id, projectId),
+          eq(schema.projects.workspaceId, workspaceId),
+          isNull(schema.projects.deletedAt)
+        ),
+      } as any) as typeof schema.projects.$inferSelect | undefined;
+
+      if (!project) {
+        throw new NotFoundError('Project not found');
+      }
+
+      // Create the pattern
+      const [pattern] = await db
+        .insert(schema.patterns)
+        .values({
+          name: body.pattern.name,
+          category: body.pattern.category as any,
+          workspaceId,
+          content: body.pattern.content,
+        })
+        .returning();
+
+      logger.success('Pattern inserted into project', { requestId, patternId: pattern.id, projectId });
+
+      return reply.status(201).send({
+        success: true,
+        data: {
+          id: pattern.id,
+          ...pattern,
+        },
+      });
+    } catch (error) {
+      if (error instanceof ValidationError || error instanceof NotFoundError) {
+        return reply.status(error.statusCode).send({
+          error: error.code,
+          message: error.message,
+          details: error.details,
+        });
+      }
+      if (error instanceof z.ZodError) {
+        return reply.status(400).send({
+          error: 'VALIDATION_ERROR',
+          message: 'Invalid request data',
+          details: error.errors,
+        });
+      }
+      logger.error('Insert pattern failed', error, { requestId });
+      return reply.status(500).send({
+        error: 'INTERNAL_ERROR',
+        message: 'Failed to insert pattern',
       });
     }
   });

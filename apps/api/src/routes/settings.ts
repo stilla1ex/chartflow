@@ -5,7 +5,7 @@ import {
   SettingsSchema,
   UpdateSettingsSchema,
 } from '@chartflow/shared';
-import { getDb, schema } from '../db/client';
+import { getDb, getDbFromRequest, schema } from '../db/client';
 import { ValidationError, NotFoundError, AuthenticationError } from '../utils/errors';
 import { logger } from '../utils/logger';
 import { generateRequestId } from '../utils/logger';
@@ -20,7 +20,7 @@ async function getAuthContext(request: FastifyRequest, reply: FastifyReply) {
     throw new AuthenticationError('No active session');
   }
 
-  const db = getDb();
+  const db = getDbFromRequest(request);
   const session = await db.query.sessions.findFirst({
     where: eq(schema.sessions.id, sessionId),
     with: { user: true, workspace: true },
@@ -61,7 +61,7 @@ export async function setupSettingsRoutes(app: FastifyInstance) {
     try {
       const { userId, workspaceId } = await getAuthContext(request, reply);
 
-      const db = getDb();
+      const db = getDbFromRequest(request);
       const settings = await db
         .select()
         .from(schema.settings)
@@ -109,7 +109,7 @@ export async function setupSettingsRoutes(app: FastifyInstance) {
       const { userId, workspaceId } = await getAuthContext(request, reply);
       const body = UpdateSettingsSchema.parse(request.body);
 
-      const db = getDb();
+      const db = getDbFromRequest(request);
 
       // Check if settings exist
       const existing = await db
@@ -162,6 +162,101 @@ export async function setupSettingsRoutes(app: FastifyInstance) {
       });
     } catch (error) {
       logger.error(`[${requestId}] Failed to save settings`, error);
+      
+      // Handle Zod validation errors
+      if (error instanceof Error && error.name === 'ZodError') {
+        const zodError = error as any;
+        logger.warn('Validation error', { requestId, errors: zodError.errors });
+        return reply.status(400).send({
+          error: 'VALIDATION_ERROR',
+          message: 'Invalid request data',
+          details: zodError.errors,
+        });
+      }
+      
+      if (error instanceof ValidationError) {
+        return reply.status(400).send({ error: 'Validation Error', message: error.message });
+      }
+      if (error instanceof AuthenticationError) {
+        return reply.status(401).send({ error: 'Unauthorized', message: error.message });
+      }
+      return reply.status(500).send({ error: 'Internal Server Error', message: 'Failed to save settings' });
+    }
+  });
+
+  // Update settings (PUT is an alias for POST, standard REST convention)
+  app.put('/api/settings', async (request: FastifyRequest, reply: FastifyReply) => {
+    const requestId = generateRequestId();
+    
+    try {
+      const { userId, workspaceId } = await getAuthContext(request, reply);
+      const body = UpdateSettingsSchema.parse(request.body);
+
+      const db = getDbFromRequest(request);
+
+      // Check if settings exist
+      const existing = await db
+        .select()
+        .from(schema.settings)
+        .where(
+          and(
+            eq(schema.settings.userId, userId),
+            eq(schema.settings.workspaceId, workspaceId)
+          )
+        )
+        .limit(1);
+
+      let settings;
+
+      if (existing.length > 0) {
+        // Update existing settings
+        settings = await db
+          .update(schema.settings)
+          .set({
+            ...body,
+            updatedAt: new Date(),
+          })
+          .where(
+            and(
+              eq(schema.settings.userId, userId),
+              eq(schema.settings.workspaceId, workspaceId)
+            )
+          )
+          .returning();
+        logger.info(`[${requestId}] Updated settings for user ${userId}`);
+      } else {
+        // Create new settings
+        const defaults = getDefaultSettings();
+        settings = await db
+          .insert(schema.settings)
+          .values({
+            userId,
+            workspaceId,
+            ...defaults,
+            ...body,
+          })
+          .returning();
+        logger.info(`[${requestId}] Created new settings for user ${userId}`);
+      }
+
+      return reply.send({
+        success: true,
+        data: settings[0],
+      });
+    } catch (error) {
+      logger.error(`[${requestId}] Failed to save settings`, error);
+      
+      // Handle Zod validation errors
+      if (error instanceof Error && error.name === 'ZodError') {
+        const zodError = error as any;
+        logger.warn('Validation error', { requestId, errors: zodError.errors });
+        return reply.status(400).send({
+          error: 'VALIDATION_ERROR',
+          message: 'Invalid request data',
+          details: zodError.errors,
+        });
+      }
+      
       if (error instanceof ValidationError) {
         return reply.status(400).send({ error: 'Validation Error', message: error.message });
       }
@@ -179,7 +274,7 @@ export async function setupSettingsRoutes(app: FastifyInstance) {
     try {
       const { userId, workspaceId } = await getAuthContext(request, reply);
 
-      const db = getDb();
+      const db = getDbFromRequest(request);
       const defaults = getDefaultSettings();
 
       // Check if settings exist
@@ -245,7 +340,7 @@ export async function setupSettingsRoutes(app: FastifyInstance) {
     try {
       const { userId, workspaceId } = await getAuthContext(request, reply);
 
-      const db = getDb();
+      const db = getDbFromRequest(request);
       const settings = await db
         .select()
         .from(schema.settings)
@@ -286,7 +381,7 @@ export async function setupSettingsRoutes(app: FastifyInstance) {
         throw new ValidationError('Invalid theme. Must be "light" or "dark"');
       }
 
-      const db = getDb();
+      const db = getDbFromRequest(request);
 
       // Check if settings exist
       const existing = await db
@@ -361,7 +456,7 @@ export async function setupSettingsRoutes(app: FastifyInstance) {
         throw new ValidationError('Preferences must be an object');
       }
 
-      const db = getDb();
+      const db = getDbFromRequest(request);
 
       // Check if settings exist
       const existing = await db
@@ -427,3 +522,4 @@ export async function setupSettingsRoutes(app: FastifyInstance) {
     }
   });
 }
+

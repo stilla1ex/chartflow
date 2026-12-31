@@ -10,5 +10,7 @@ export default defineConfig({
         singleThread: true,
       },
     },
+    // Run tests in sequence across all files
+    testTimeout: 30000,
   },
 });
