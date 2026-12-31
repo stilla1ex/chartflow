@@ -1,0 +1,202 @@
+import { type SceneDocumentType } from '@chartflow/shared';
+import { type ProjectData } from '@/src/services/projectsService';
+import { type Project } from '@/src/types/chart';
+
+/**
+ * Convert from API SceneDocumentType to store Project format.
+ * Used when loading a project from the API.
+ */
+export function sceneToProject(scene: SceneDocumentType, projectData: ProjectData): Project {
+  return {
+    id: projectData.id,
+    name: projectData.title,
+    createdAt: new Date(projectData.createdAt).getTime(),
+    updatedAt: new Date(projectData.updatedAt).getTime(),
+    settings: {
+      width: scene.canvas.width,
+      height: scene.canvas.height,
+      aspectRatio: scene.canvas.aspectRatio as '9:16' | '16:9' | '1:1' | '4:5',
+      fps: scene.fps,
+      duration: scene.duration,
+      exportFormat: scene.exportSettings.format as 'mp4' | 'png' | 'gif',
+      exportQuality: scene.exportSettings.quality as 'low' | 'medium' | 'high' | '4k',
+      exportBitrate: scene.exportSettings.bitrate || 8000,
+    },
+    tracks: [
+      // Candles track
+      {
+        id: 'track-candles',
+        name: 'Candles',
+        type: 'candles' as const,
+        visible: true,
+        locked: false,
+        candles: scene.candles.map(c => ({
+          id: c.id,
+          timestamp: c.start,
+          open: c.open,
+          high: c.high,
+          low: c.low,
+          close: c.close,
+          direction: c.close >= c.open ? 'bullish' as const : 'bearish' as const,
+          bodySize: Math.abs(c.close - c.open),
+          upperWick: c.high - Math.max(c.open, c.close),
+          lowerWick: Math.min(c.open, c.close) - c.low,
+          range: c.high - c.low,
+        })),
+      },
+      // Drawings track
+      {
+        id: 'track-drawings',
+        name: 'Drawings',
+        type: 'drawings' as const,
+        visible: true,
+        locked: false,
+        drawings: scene.drawings.map(d => ({
+          id: d.id,
+          type: (d.type === 'hline' ? 'horizontal-line' : d.type === 'vline' ? 'vertical-line' : d.type === 'fib' ? 'fibonacci' : d.type) as 'trendline' | 'horizontal-line' | 'vertical-line' | 'rectangle' | 'arrow' | 'path' | 'text' | 'fibonacci',
+          points: [
+            { x: d.x, y: d.y },
+            { x: d.x + d.width, y: d.y + d.height },
+          ],
+          color: d.color,
+          lineWidth: d.borderWidth,
+          opacity: d.opacity,
+          fill: undefined,
+          text: d.content,
+          fontSize: 12,
+        })),
+      },
+      // Annotations track
+      {
+        id: 'track-annotations',
+        name: 'Annotations',
+        type: 'annotations' as const,
+        visible: true,
+        locked: false,
+        annotations: scene.annotations.map(a => ({
+          id: a.id,
+          type: (a.type === 'orderblock' ? 'order-block' : a.type === 'liquidity' ? 'liquidity-sweep' : a.type) as 'fvg' | 'order-block' | 'mss' | 'liquidity-sweep' | 'bos' | 'structure',
+          candleIndices: [a.startCandleIndex, a.endCandleIndex] as [number, number],
+          timeRange: [a.lowPrice, a.highPrice] as [number, number],
+          color: a.color,
+          opacity: 0.3,
+          lineWidth: 1,
+          label: a.label || '',
+          direction: a.direction as 'bullish' | 'bearish' | undefined,
+        })),
+      },
+      // Camera track
+      {
+        id: 'track-camera',
+        name: 'Camera',
+        type: 'camera' as const,
+        visible: true,
+        locked: false,
+        cameraKeyframes: scene.cameraKeyframes.map(k => ({
+          id: `keyframe-${k.time}`,
+          time: k.time / 1000, // Convert milliseconds to seconds
+          x: k.x,
+          y: k.y,
+          zoom: k.zoom,
+          easing: (k.easing === 'easeIn' ? 'ease-in' : k.easing === 'easeOut' ? 'ease-out' : k.easing === 'easeInOut' ? 'ease-in-out' : 'linear') as 'linear' | 'ease-in' | 'ease-out' | 'ease-in-out' | { type: 'cubic-bezier'; x1: number; y1: number; x2: number; y2: number },
+        })),
+      },
+      // Timeline tracks from scene (for metadata)
+      ...scene.timelineTracks.map(t => ({
+        id: t.id,
+        name: t.objectName,
+        type: 'candles' as const,
+        visible: t.visible,
+        locked: t.locked,
+      })),
+    ],
+  };
+}
+
+/**
+ * Build a SceneDocumentType from a store Project for saving.
+ * Used when saving a project to the API.
+ */
+export function projectToScene(project: Project, projectId: string, sceneId: string = ''): SceneDocumentType {
+  return {
+    schemaVersion: 1,
+    id: sceneId || crypto.randomUUID(),
+    projectId,
+    canvas: {
+      width: project.settings.width,
+      height: project.settings.height,
+      aspectRatio: project.settings.aspectRatio,
+    },
+    fps: project.settings.fps,
+    duration: project.settings.duration,
+    candles: project.tracks
+      .flatMap((t) => (t.type === 'candles' && t.candles ? t.candles : []))
+      .map((c) => ({
+        id: c.id,
+        open: c.open,
+        high: c.high,
+        low: c.low,
+        close: c.close,
+        start: c.timestamp || Date.now(),
+        duration: 60000,
+        colors: { wick: '#E0E0E0', body: '#1A1A1A' },
+      })),
+    drawings: project.tracks
+      .flatMap((t) => (t.type === 'drawings' && t.drawings ? t.drawings : []))
+      .filter(d => d)
+      .map((d) => ({
+        id: d.id,
+        type: (d.type === 'horizontal-line' ? 'hline' : d.type === 'vertical-line' ? 'vline' : d.type === 'fibonacci' ? 'fib' : d.type) as 'trendline' | 'hline' | 'vline' | 'rectangle' | 'arrow' | 'circle' | 'path' | 'text' | 'fib' | 'wave',
+        x: d.points?.[0]?.x ?? 0,
+        y: d.points?.[0]?.y ?? 0,
+        width: (d.points?.reduce((max, p) => Math.max(max, p.x), 0) ?? 0) - (d.points?.reduce((min, p) => Math.min(min, p.x), 0) ?? 0),
+        height: (d.points?.reduce((max, p) => Math.max(max, p.y), 0) ?? 0) - (d.points?.reduce((min, p) => Math.min(min, p.y), 0) ?? 0),
+        color: d.color || '#000000',
+        borderWidth: d.lineWidth || 1,
+        opacity: d.opacity || 1,
+        rotation: 0,
+        content: d.text,
+      })),
+    annotations: project.tracks
+      .flatMap((t) => (t.type === 'annotations' && t.annotations ? t.annotations : []))
+      .filter(a => a)
+      .map((a) => ({
+        id: a.id,
+        type: (a.type === 'order-block' ? 'orderblock' : a.type === 'liquidity-sweep' ? 'liquidity' : a.type) as 'fvg' | 'orderblock' | 'liquidity' | 'bos' | 'mss' | 'structure',
+        startCandleIndex: a.candleIndices?.[0] ?? 0,
+        endCandleIndex: a.candleIndices?.[1] ?? 0,
+        highPrice: a.timeRange?.[1] ? Math.max(a.timeRange[0], a.timeRange[1]) : 100,
+        lowPrice: a.timeRange?.[0] ? Math.min(a.timeRange[0], a.timeRange[1]) : 50,
+        color: a.color || '#000000',
+        label: a.label,
+        direction: a.direction as 'bullish' | 'bearish' | undefined,
+      })),
+    cameraKeyframes: project.tracks
+      .flatMap((t) => (t.type === 'camera' && t.cameraKeyframes ? t.cameraKeyframes : []))
+      .filter(k => k)
+      .map((k) => ({
+        time: (k.time || 0) * 1000, // Convert seconds to milliseconds
+        zoom: k.zoom || 1,
+        x: k.x || 0,
+        y: k.y || 0,
+        easing: (k.easing === 'ease-in' ? 'easeIn' : k.easing === 'ease-out' ? 'easeOut' : k.easing === 'ease-in-out' ? 'easeInOut' : 'linear') as 'linear' | 'easeIn' | 'easeOut' | 'easeInOut',
+      })),
+    timelineTracks: project.tracks.map((t) => ({
+      id: t.id,
+      objectId: t.id,
+      objectName: t.name,
+      clips: [],
+      locked: t.locked,
+      visible: t.visible,
+    })),
+    exportSettings: {
+      format: project.settings.exportFormat as 'mp4' | 'gif' | 'png' | 'png-sequence',
+      quality: project.settings.exportQuality as 'low' | 'medium' | 'high' | '4k',
+      fps: project.settings.fps,
+      aspectRatio: project.settings.aspectRatio,
+      bitrate: project.settings.exportBitrate,
+    },
+    createdAt: new Date(project.createdAt).toISOString(),
+    updatedAt: new Date(project.updatedAt).toISOString(),
+  };
+}

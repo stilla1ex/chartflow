@@ -1,0 +1,86 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Scene Data Preservation > should handle full scene with all data types 1`] = `
+{
+  "annotations": [
+    {
+      "color": "#0000FF",
+      "direction": "bullish",
+      "endCandleIndex": 5,
+      "highPrice": 120,
+      "id": "550e8400-e29b-41d4-a716-446655440003",
+      "label": "Test FVG",
+      "lowPrice": 80,
+      "startCandleIndex": 0,
+      "type": "fvg",
+    },
+  ],
+  "cameraKeyframes": [
+    {
+      "easing": "linear",
+      "time": 1000,
+      "x": 50,
+      "y": 100,
+      "zoom": 1.5,
+    },
+  ],
+  "candles": [
+    {
+      "close": 105,
+      "colors": {
+        "body": "#1A1A1A",
+        "wick": "#E0E0E0",
+      },
+      "duration": 60000,
+      "high": 110,
+      "id": "550e8400-e29b-41d4-a716-446655440001",
+      "low": 90,
+      "open": 100,
+      "start": 1798727572557,
+    },
+  ],
+  "canvas": {
+    "aspectRatio": "9:16",
+    "height": 1920,
+    "width": 1080,
+  },
+  "createdAt": "2024-01-01T00:00:00Z",
+  "drawings": [
+    {
+      "borderWidth": 2,
+      "color": "#FF0000",
+      "content": undefined,
+      "height": 400,
+      "id": "550e8400-e29b-41d4-a716-446655440002",
+      "opacity": 0.8,
+      "rotation": 45,
+      "type": "trendline",
+      "width": 300,
+      "x": 100,
+      "y": 200,
+    },
+  ],
+  "duration": 12000,
+  "exportSettings": {
+    "aspectRatio": "9:16",
+    "format": "mp4",
+    "fps": 30,
+    "quality": "high",
+  },
+  "fps": 30,
+  "id": "550e8400-e29b-41d4-a716-446655440000",
+  "projectId": "project-123",
+  "schemaVersion": 1,
+  "timelineTracks": [
+    {
+      "clips": [],
+      "id": "550e8400-e29b-41d4-a716-446655440004",
+      "locked": false,
+      "objectId": "obj-1",
+      "objectName": "Main Track",
+      "visible": true,
+    },
+  ],
+  "updatedAt": "2024-01-01T00:00:00Z",
+}
+`;

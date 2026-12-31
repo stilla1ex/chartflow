@@ -1,19 +1,77 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { projectsService } from '@/src/services/projectsService';
 import { ExportStudioView } from '@/src/components/views/ExportStudioView';
 
 export function ExportPageClient() {
   const router = useRouter();
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    // If no project ID, redirect to dashboard
-    // This would be handled by middleware checking localStorage for lastProjectId
-    // For now, just show the export studio
+    const findAndRedirect = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+
+        // Check localStorage for lastProjectId
+        const lastProjectId = localStorage.getItem('lastProjectId');
+        
+        if (lastProjectId) {
+          try {
+            // Verify the project still exists
+            await projectsService.getProject(lastProjectId);
+            // Project exists, show export studio
+            setLoading(false);
+            return;
+          } catch (err) {
+            if (err instanceof Error && err.message.includes('404')) {
+              // Project was deleted; fall through to find another
+            } else {
+              throw err;
+            }
+          }
+        }
+
+        // If no last project or it was deleted, fetch the most recently updated project
+        const response = await projectsService.listProjects({ limit: 1, sort: 'updated', order: 'desc' });
+        
+        if (response.projects.length > 0) {
+          const mostRecent = response.projects[0];
+          localStorage.setItem('lastProjectId', mostRecent.id);
+          setLoading(false);
+        } else {
+          // No projects available
+          router.push('/dashboard?notice=select-project');
+        }
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Failed to load projects';
+        setError(message);
+        // On API error, redirect to dashboard with retry notice instead of message
+        router.push('/dashboard?notice=select-project');
+      }
+    };
+
+    findAndRedirect();
   }, [router]);
 
-  return (
-    <ExportStudioView />
-  );
+  if (loading) {
+    return (
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', backgroundColor: '#0D1018' }}>
+        <div style={{ color: '#E6E8EB', fontSize: '14px' }}>Loading export studio...</div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', backgroundColor: '#0D1018' }}>
+        <div style={{ color: '#EF4444', fontSize: '14px' }}>Error: {error}</div>
+      </div>
+    );
+  }
+
+  return <ExportStudioView />;
 }

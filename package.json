@@ -13,7 +13,7 @@
     "build": "npm --workspace @chartflow/shared run build && next build && npm --workspace @chartflow/api run build",
     "type-check": "npm --workspace @chartflow/shared run type-check && npm --workspace @chartflow/api run type-check && tsc --noEmit",
     "lint": "eslint",
-    "test": "npm --workspace @chartflow/shared run build && npm --workspace @chartflow/api run test",
+    "test": "npm --workspace @chartflow/shared run build && npm --workspace @chartflow/api run test && vitest run",
     "start": "next start",
     "migrate": "npm --workspace @chartflow/api run migrate"
   },

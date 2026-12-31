@@ -5,6 +5,7 @@ import {
   LayoutGrid, House, Users, Archive, Search, ArrowDownUp, ChevronDown,
   Plus, Upload, Play, Pencil, Ellipsis, Loader,
 } from 'lucide-react';
+import { projectsService } from '@/src/services/projectsService';
 import { Chart1, Chart2, Chart3, Chart4, Chart5, Chart6 } from './DashboardCharts';
 
 interface ProjectData {
@@ -476,25 +477,26 @@ export function DashboardView({ onOpenEditor }: DashboardViewProps) {
     const fetchProjects = async () => {
       try {
         setLoading(true);
-        const params = new URLSearchParams();
-        if (search) params.append('search', search);
-        if (activeChip !== 'All Ratios') {
-          const ratioMap: Record<string, string> = {
-            '9:16 Vertical': '9:16',
-            '16:9 Widescreen': '16:9',
-            '1:1 Square': '1:1',
-            '4:5 Portrait': '4:5',
-          };
-          if (ratioMap[activeChip]) params.append('ratio', ratioMap[activeChip]);
-        }
-        params.append('limit', '20');
-        params.append('offset', '0');
+        
+        const response = await projectsService.listProjects({
+          limit: 20,
+          offset: 0,
+          search: search || undefined,
+          ratio: activeChip !== 'All Ratios' 
+            ? (() => {
+                const ratioMap: Record<string, string> = {
+                  '9:16 Vertical': '9:16',
+                  '16:9 Widescreen': '16:9',
+                  '1:1 Square': '1:1',
+                  '4:5 Portrait': '4:5',
+                };
+                return ratioMap[activeChip];
+              })()
+            : undefined,
+        });
 
-        const res = await fetch(`/api/projects?${params.toString()}`);
-        if (!res.ok) throw new Error('Failed to fetch projects');
-        const data: ListResponse = await res.json();
-        setProjects(data.data.projects);
-        setTotal(data.data.pagination.total);
+        setProjects(response.projects);
+        setTotal(response.pagination.total);
         setError(null);
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Unknown error');

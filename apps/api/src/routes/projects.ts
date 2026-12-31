@@ -230,6 +230,14 @@ export async function setupProjectRoutes(app: FastifyInstance) {
       const { workspaceId } = await getAuthContext(request, reply);
       const { id } = request.params;
       
+      // Validate ID is not empty or 'undefined'
+      if (!id || id === 'undefined' || id.trim() === '') {
+        return reply.status(400).send({
+          error: 'INVALID_ID',
+          message: 'Project ID must be a valid non-empty string',
+        });
+      }
+      
       const db = getDbFromRequest(request);
       const project = await db.query.projects.findFirst({
         where: and(

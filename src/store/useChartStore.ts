@@ -3,79 +3,67 @@
 import { create } from 'zustand';
 import { subscribeWithSelector } from 'zustand/middleware';
 import { Project, Track, OHLCCandle, Annotation, Drawing, CameraKeyframe, validateAndComputeOHLC } from '@/src/types/chart';
+import { type SceneDocumentType } from '@chartflow/shared';
+import { projectsService } from '@/src/services/projectsService';
+import { projectToScene, sceneToProject } from '@/src/utils/sceneConversion';
 
 interface ChartStoreState {
-  // Current project
   currentProject: Project | null;
-
-  // Undo/Redo
+  projectVersion: number;
+  projectId: string | null;
+  saveStatus: 'idle' | 'saving' | 'saved' | 'error' | 'conflict';
+  saveError: string | null;
+  lastSaveTime: number | null;
+  pendingChanges: boolean;
+  conflictData: { currentVersion: number; clientVersion: number } | null;
   history: Project[];
   historyIndex: number;
-
-  // UI state
   selectedTrackId: string | null;
   selectedCandleIds: string[];
   selectedAnnotationIds: string[];
   isPlaying: boolean;
-  currentTime: number; // seconds
-  activeTool: string; // Active tool in sidebar
+  currentTime: number;
+  activeTool: string;
 
-  // Actions: Project Management
   createProject: (name: string, settings: Partial<Project['settings']>) => void;
-  loadProject: (project: Project) => void;
+  loadProject: (project: Project, projectId: string, version: number) => void;
   updateProjectSettings: (settings: Partial<Project['settings']>) => void;
   updateProjectName: (name: string) => void;
-
-  // Actions: Track Management
   createTrack: (type: Track['type'], name: string) => void;
   deleteTrack: (trackId: string) => void;
   updateTrack: (trackId: string, updates: Partial<Track>) => void;
   toggleTrackVisibility: (trackId: string) => void;
   toggleTrackLock: (trackId: string) => void;
-
-  // Actions: Candle Management
   addCandles: (trackId: string, candles: Partial<OHLCCandle>[]) => void;
   updateCandle: (trackId: string, candleId: string, updates: Partial<OHLCCandle>) => void;
   deleteCandle: (trackId: string, candleId: string) => void;
   getCandlesForTrack: (trackId: string) => OHLCCandle[];
-
-  // Actions: Annotation Management
   addAnnotation: (trackId: string, annotation: Annotation) => void;
   updateAnnotation: (trackId: string, annotationId: string, updates: Partial<Annotation>) => void;
   deleteAnnotation: (trackId: string, annotationId: string) => void;
-
-  // Actions: Drawing Management
   addDrawing: (trackId: string, drawing: Drawing) => void;
   updateDrawing: (trackId: string, drawingId: string, updates: Partial<Drawing>) => void;
   deleteDrawing: (trackId: string, drawingId: string) => void;
-
-  // Actions: Camera Management
   addCameraKeyframe: (trackId: string, keyframe: CameraKeyframe) => void;
   updateCameraKeyframe: (trackId: string, keyframeId: string, updates: Partial<CameraKeyframe>) => void;
   deleteCameraKeyframe: (trackId: string, keyframeId: string) => void;
-
-  // Actions: Playback
   play: () => void;
   pause: () => void;
   seek: (time: number) => void;
   setPlaybackTime: (time: number) => void;
-
-  // Actions: Selection
   selectTrack: (trackId: string | null) => void;
   selectCandles: (candleIds: string[]) => void;
   selectAnnotations: (annotationIds: string[]) => void;
   setActiveTool: (toolId: string) => void;
-
-  // Actions: Undo/Redo
   undo: () => void;
   redo: () => void;
-
-  // Actions: Persistence
+  saveToServer: () => Promise<void>;
+  resolveConflict: (action: 'reload' | 'save-as-copy') => Promise<void>;
+  clearSaveStatus: () => void;
   saveToLocalStorage: () => void;
   loadFromLocalStorage: () => boolean;
 }
 
-// Default project settings
 const DEFAULT_SETTINGS = {
   width: 1080,
   height: 1920,
@@ -87,7 +75,6 @@ const DEFAULT_SETTINGS = {
   exportBitrate: 8000,
 };
 
-// Create empty project
 function createEmptyProject(name: string, settings: Partial<Project['settings']> = {}): Project {
   const now = Date.now();
   return {
@@ -100,15 +87,20 @@ function createEmptyProject(name: string, settings: Partial<Project['settings']>
   };
 }
 
-// Deep clone project for history
 function cloneProject(project: Project): Project {
   return JSON.parse(JSON.stringify(project));
 }
 
 export const useChartStore = create<ChartStoreState>()(
   subscribeWithSelector((set, get) => ({
-    // Initial state
     currentProject: null,
+    projectVersion: 0,
+    projectId: null,
+    saveStatus: 'idle',
+    saveError: null,
+    lastSaveTime: null,
+    pendingChanges: false,
+    conflictData: null,
     history: [],
     historyIndex: -1,
     selectedTrackId: null,
@@ -118,22 +110,31 @@ export const useChartStore = create<ChartStoreState>()(
     currentTime: 0,
     activeTool: 'Select/Move',
 
-    // Project Management
     createProject: (name: string, settings = {}) => {
       const project = createEmptyProject(name, settings);
       set((state) => ({
         currentProject: project,
+        projectId: project.id,
+        projectVersion: 0,
         history: [cloneProject(project)],
         historyIndex: 0,
+        pendingChanges: true,
+        saveStatus: 'idle',
       }));
       get().saveToLocalStorage();
     },
 
-    loadProject: (project: Project) => {
+    loadProject: (project: Project, projectId: string, version: number) => {
       set((state) => ({
         currentProject: cloneProject(project),
+        projectId,
+        projectVersion: version,
         history: [cloneProject(project)],
         historyIndex: 0,
+        pendingChanges: false,
+        saveStatus: 'saved',
+        saveError: null,
+        conflictData: null,
       }));
       get().saveToLocalStorage();
     },
@@ -152,6 +153,8 @@ export const useChartStore = create<ChartStoreState>()(
           currentProject: updated,
           history: newHistory,
           historyIndex: newHistory.length - 1,
+          pendingChanges: true,
+          saveStatus: 'idle',
         };
       });
       get().saveToLocalStorage();
@@ -171,12 +174,13 @@ export const useChartStore = create<ChartStoreState>()(
           currentProject: updated,
           history: newHistory,
           historyIndex: newHistory.length - 1,
+          pendingChanges: true,
+          saveStatus: 'idle',
         };
       });
       get().saveToLocalStorage();
     },
 
-    // Track Management
     createTrack: (type: Track['type'], name: string) => {
       set((state) => {
         if (!state.currentProject) return state;
@@ -202,6 +206,8 @@ export const useChartStore = create<ChartStoreState>()(
           currentProject: updated,
           history: newHistory,
           historyIndex: newHistory.length - 1,
+          pendingChanges: true,
+          saveStatus: 'idle',
         };
       });
       get().saveToLocalStorage();
@@ -222,6 +228,8 @@ export const useChartStore = create<ChartStoreState>()(
           history: newHistory,
           historyIndex: newHistory.length - 1,
           selectedTrackId: state.selectedTrackId === trackId ? null : state.selectedTrackId,
+          pendingChanges: true,
+          saveStatus: 'idle',
         };
       });
       get().saveToLocalStorage();
@@ -243,6 +251,8 @@ export const useChartStore = create<ChartStoreState>()(
           currentProject: updated,
           history: newHistory,
           historyIndex: newHistory.length - 1,
+          pendingChanges: true,
+          saveStatus: 'idle',
         };
       });
       get().saveToLocalStorage();
@@ -262,7 +272,6 @@ export const useChartStore = create<ChartStoreState>()(
       }
     },
 
-    // Candle Management
     addCandles: (trackId: string, candlesInput: Partial<OHLCCandle>[]) => {
       set((state) => {
         if (!state.currentProject) return state;
@@ -282,6 +291,8 @@ export const useChartStore = create<ChartStoreState>()(
           currentProject: updated,
           history: newHistory,
           historyIndex: newHistory.length - 1,
+          pendingChanges: true,
+          saveStatus: 'idle',
         };
       });
       get().saveToLocalStorage();
@@ -312,6 +323,8 @@ export const useChartStore = create<ChartStoreState>()(
           currentProject: updated,
           history: newHistory,
           historyIndex: newHistory.length - 1,
+          pendingChanges: true,
+          saveStatus: 'idle',
         };
       });
       get().saveToLocalStorage();
@@ -335,6 +348,8 @@ export const useChartStore = create<ChartStoreState>()(
           currentProject: updated,
           history: newHistory,
           historyIndex: newHistory.length - 1,
+          pendingChanges: true,
+          saveStatus: 'idle',
         };
       });
       get().saveToLocalStorage();
@@ -345,7 +360,6 @@ export const useChartStore = create<ChartStoreState>()(
       return track?.type === 'candles' && track.candles ? track.candles : [];
     },
 
-    // Annotation Management
     addAnnotation: (trackId: string, annotation: Annotation) => {
       set((state) => {
         if (!state.currentProject) return state;
@@ -364,6 +378,8 @@ export const useChartStore = create<ChartStoreState>()(
           currentProject: updated,
           history: newHistory,
           historyIndex: newHistory.length - 1,
+          pendingChanges: true,
+          saveStatus: 'idle',
         };
       });
       get().saveToLocalStorage();
@@ -392,6 +408,8 @@ export const useChartStore = create<ChartStoreState>()(
           currentProject: updated,
           history: newHistory,
           historyIndex: newHistory.length - 1,
+          pendingChanges: true,
+          saveStatus: 'idle',
         };
       });
       get().saveToLocalStorage();
@@ -415,12 +433,13 @@ export const useChartStore = create<ChartStoreState>()(
           currentProject: updated,
           history: newHistory,
           historyIndex: newHistory.length - 1,
+          pendingChanges: true,
+          saveStatus: 'idle',
         };
       });
       get().saveToLocalStorage();
     },
 
-    // Drawing Management
     addDrawing: (trackId: string, drawing: Drawing) => {
       set((state) => {
         if (!state.currentProject) return state;
@@ -439,6 +458,8 @@ export const useChartStore = create<ChartStoreState>()(
           currentProject: updated,
           history: newHistory,
           historyIndex: newHistory.length - 1,
+          pendingChanges: true,
+          saveStatus: 'idle',
         };
       });
       get().saveToLocalStorage();
@@ -467,6 +488,8 @@ export const useChartStore = create<ChartStoreState>()(
           currentProject: updated,
           history: newHistory,
           historyIndex: newHistory.length - 1,
+          pendingChanges: true,
+          saveStatus: 'idle',
         };
       });
       get().saveToLocalStorage();
@@ -490,12 +513,13 @@ export const useChartStore = create<ChartStoreState>()(
           currentProject: updated,
           history: newHistory,
           historyIndex: newHistory.length - 1,
+          pendingChanges: true,
+          saveStatus: 'idle',
         };
       });
       get().saveToLocalStorage();
     },
 
-    // Camera Management
     addCameraKeyframe: (trackId: string, keyframe: CameraKeyframe) => {
       set((state) => {
         if (!state.currentProject) return state;
@@ -514,6 +538,8 @@ export const useChartStore = create<ChartStoreState>()(
           currentProject: updated,
           history: newHistory,
           historyIndex: newHistory.length - 1,
+          pendingChanges: true,
+          saveStatus: 'idle',
         };
       });
       get().saveToLocalStorage();
@@ -542,6 +568,8 @@ export const useChartStore = create<ChartStoreState>()(
           currentProject: updated,
           history: newHistory,
           historyIndex: newHistory.length - 1,
+          pendingChanges: true,
+          saveStatus: 'idle',
         };
       });
       get().saveToLocalStorage();
@@ -568,12 +596,13 @@ export const useChartStore = create<ChartStoreState>()(
           currentProject: updated,
           history: newHistory,
           historyIndex: newHistory.length - 1,
+          pendingChanges: true,
+          saveStatus: 'idle',
         };
       });
       get().saveToLocalStorage();
     },
 
-    // Playback
     play: () => set({ isPlaying: true }),
     pause: () => set({ isPlaying: false }),
 
@@ -588,7 +617,6 @@ export const useChartStore = create<ChartStoreState>()(
       get().seek(time);
     },
 
-    // Selection
     selectTrack: (trackId: string | null) => {
       set({ selectedTrackId: trackId });
     },
@@ -605,13 +633,14 @@ export const useChartStore = create<ChartStoreState>()(
       set({ activeTool: toolId });
     },
 
-    // Undo/Redo
     undo: () => {
       set((state) => {
         if (state.historyIndex > 0) {
           return {
             currentProject: cloneProject(state.history[state.historyIndex - 1]),
             historyIndex: state.historyIndex - 1,
+            pendingChanges: true,
+            saveStatus: 'idle',
           };
         }
         return state;
@@ -625,6 +654,8 @@ export const useChartStore = create<ChartStoreState>()(
           return {
             currentProject: cloneProject(state.history[state.historyIndex + 1]),
             historyIndex: state.historyIndex + 1,
+            pendingChanges: true,
+            saveStatus: 'idle',
           };
         }
         return state;
@@ -632,7 +663,77 @@ export const useChartStore = create<ChartStoreState>()(
       get().saveToLocalStorage();
     },
 
-    // Persistence
+    saveToServer: async () => {
+      const state = get();
+      if (!state.currentProject || !state.projectId) return;
+
+      set({ saveStatus: 'saving' });
+
+      try {
+        const scene = projectToScene(state.currentProject, state.projectId);
+        const result = await projectsService.saveScene(state.projectId, scene, state.projectVersion);
+        
+        set({
+          saveStatus: 'saved',
+          projectVersion: result.version,
+          pendingChanges: false,
+          lastSaveTime: Date.now(),
+          saveError: null,
+        });
+      } catch (error) {
+        const err = error instanceof Error ? error : new Error('Unknown error');
+        
+        if (err.message.includes('409') || err.message.includes('VERSION_CONFLICT')) {
+          set({
+            saveStatus: 'conflict',
+            saveError: 'Scene has been modified by another client',
+            conflictData: { currentVersion: state.projectVersion + 1, clientVersion: state.projectVersion },
+          });
+        } else {
+          set({
+            saveStatus: 'error',
+            saveError: err.message,
+          });
+        }
+      }
+    },
+
+    resolveConflict: async (action: 'reload' | 'save-as-copy') => {
+      const state = get();
+      if (!state.projectId) return;
+
+      if (action === 'reload') {
+        try {
+          const updated = await projectsService.getProject(state.projectId);
+          const project = sceneToProject(updated.scene, updated);
+          get().loadProject(project, updated.id, updated.version);
+          set({ saveStatus: 'saved' });
+        } catch (error) {
+          set({
+            saveStatus: 'error',
+            saveError: error instanceof Error ? error.message : 'Failed to reload',
+          });
+        }
+      } else if (action === 'save-as-copy') {
+        try {
+          const copy = await projectsService.duplicateProject(state.projectId);
+          const project = sceneToProject(copy.scene, copy);
+          get().loadProject(project, copy.id, copy.version);
+          localStorage.setItem('lastProjectId', copy.id);
+          set({ projectId: copy.id, saveStatus: 'saved' });
+        } catch (error) {
+          set({
+            saveStatus: 'error',
+            saveError: error instanceof Error ? error.message : 'Failed to save as copy',
+          });
+        }
+      }
+    },
+
+    clearSaveStatus: () => {
+      set({ saveStatus: 'idle', saveError: null, conflictData: null });
+    },
+
     saveToLocalStorage: () => {
       const state = get();
       if (state.currentProject) {
@@ -640,6 +741,7 @@ export const useChartStore = create<ChartStoreState>()(
           localStorage.setItem('chartflow_project', JSON.stringify(state.currentProject));
           localStorage.setItem('chartflow_history', JSON.stringify(state.history));
           localStorage.setItem('chartflow_historyIndex', JSON.stringify(state.historyIndex));
+          localStorage.setItem('chartflow_projectVersion', JSON.stringify(state.projectVersion));
         } catch (e) {
           console.error('Failed to save to localStorage:', e);
         }
@@ -651,16 +753,19 @@ export const useChartStore = create<ChartStoreState>()(
         const projectData = localStorage.getItem('chartflow_project');
         const historyData = localStorage.getItem('chartflow_history');
         const historyIndexData = localStorage.getItem('chartflow_historyIndex');
+        const versionData = localStorage.getItem('chartflow_projectVersion');
 
         if (projectData && historyData && historyIndexData) {
           const project = JSON.parse(projectData);
           const history = JSON.parse(historyData);
           const historyIndex = JSON.parse(historyIndexData);
+          const projectVersion = versionData ? JSON.parse(versionData) : 0;
 
           set({
             currentProject: project,
             history,
             historyIndex,
+            projectVersion,
           });
           return true;
         }

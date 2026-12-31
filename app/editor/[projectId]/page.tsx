@@ -6,9 +6,10 @@ export const metadata = {
 };
 
 interface EditorPageProps {
-  params: { projectId: string };
+  params: Promise<{ projectId: string }>;
 }
 
-export default function EditorProjectPage({ params }: EditorPageProps) {
-  return <EditorProjectPageClient projectId={params.projectId} />;
+export default async function EditorProjectPage({ params }: EditorPageProps) {
+  const { projectId } = await params;
+  return <EditorProjectPageClient projectId={projectId} />;
 }

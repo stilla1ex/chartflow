@@ -1,14 +1,12 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { useChartStore } from '@/src/store/useChartStore';
+import React, { useState } from 'react';
 import { TopBar } from './TopBar';
 import { ToolSidebar } from './ToolSidebar';
 import { CanvasStage } from './CanvasStage';
 import { PropertiesPanel } from './PropertiesPanel';
 import { Timeline } from './Timeline';
 import { CandlestickBuilderView } from '../views/CandlestickBuilderView';
-import { createEURUSDProject } from '@/src/data/mockOHLC';
 
 const css = `
   .ae-layout {
@@ -46,14 +44,8 @@ const css = `
 `;
 
 export function AnimationEditorLayout({ hideTopBar, rightSlot }: { hideTopBar?: boolean; rightSlot?: React.ReactNode }) {
-  const currentProject = useChartStore((s) => s.currentProject);
-  const loadProject    = useChartStore((s) => s.loadProject);
   const [activeTool, setActiveTool] = useState('select');
   const [showCandleBuilder, setShowCandleBuilder] = useState(false);
-
-  useEffect(() => {
-    if (!currentProject) loadProject(createEURUSDProject());
-  }, [currentProject, loadProject]);
 
   const handleToolChange = (tool: string) => {
     setActiveTool(tool);
