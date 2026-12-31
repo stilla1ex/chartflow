@@ -15,6 +15,9 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "ChartFlow - Trading Chart Animation Studio",
   description: "Professional trading chart animation tool for forex traders and content creators",
+  icons: {
+    icon: { url: "/favicon.svg", type: "image/svg+xml" },
+  },
 };
 
 export default function RootLayout({ children }: any) {
