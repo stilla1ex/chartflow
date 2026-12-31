@@ -1,71 +1,94 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo } from 'react';
+import { useChartStore } from '@/src/store/useChartStore';
+import { priceToPixelY, timeToPixelX, calculatePriceRange, calculateTimeRange } from '@/src/utils/chartCoords';
 
-// ── Candle data ───────────────────────────────────────────────────────────────
+// ── Get all candles from store tracks ─────────────────────────────────────────
 
-type CandleData = [number, number, number, number, number]; // [x, open, close, high, low]
-
-const CANDLES: CandleData[] = [
-  [5,221,217,209,229],[12,218,195,184,227],[19,196,216,190,222],[26,216,205,199,224],
-  [34,207,182,177,212],[41,182,162,153,191],[48,162,142,126,169],[55,142,125,121,149],
-  [62,126,136,105,141],[69,135,152,130,163],[76,150,143,128,163],[84,145,168,135,176],
-  [91,168,149,143,180],[98,150,128,123,160],[105,128,147,105,157],[112,146,178,141,182],
-  [120,183,211,168,221],[127,209,224,204,246],
-];
-
-// ── Grid lines ────────────────────────────────────────────────────────────────
-
-function GridLines() {
-  const hLines: React.ReactNode[] = [];
-  const vLines: React.ReactNode[] = [];
-  for (let i = 1; i < 7; i++) hLines.push(
-    <line key={i} x1={0} y1={i * 60} x2={239} y2={i * 60} stroke="#1E2630" strokeWidth="0.5" />
-  );
-  for (let i = 1; i < 6; i++) vLines.push(
-    <line key={i} x1={i * 40} y1={0} x2={i * 40} y2={422} stroke="#1E2630" strokeWidth="0.5" />
-  );
-  return <>{hLines}{vLines}</>;
+function getAllCandles(project: any) {
+  const candles: any[] = [];
+  if (project?.tracks) {
+    for (const track of project.tracks) {
+      if (track.candles && Array.isArray(track.candles)) {
+        candles.push(...track.candles);
+      }
+    }
+  }
+  return candles;
 }
 
 // ── Chart SVG ─────────────────────────────────────────────────────────────────
 
 interface ChartSVGProps {
+  candles: any[];
   selectedIndex: number | null;
   onSelectCandle: (i: number) => void;
+  width: number;
+  height: number;
 }
 
-function ChartSVG({ selectedIndex, onSelectCandle }: ChartSVGProps) {
-  const priceLabels = [
-    '1.09100','1.09000','1.08900','1.08800','1.08700',
-    '1.08600','1.08500','1.08400','1.08300','1.08200',
-  ];
+function ChartSVG({ candles, selectedIndex, onSelectCandle, width, height }: ChartSVGProps) {
+  const viewBoxWidth = 239;
+  const viewBoxHeight = 422;
+
+  // If no candles, show empty state
+  if (candles.length === 0) {
+    return (
+      <svg viewBox={`0 0 ${viewBoxWidth} ${viewBoxHeight}`} style={{ width: '100%', height: '100%', display: 'block' }}>
+        <rect width={viewBoxWidth} height={viewBoxHeight} fill="#0C0F17" />
+        <text x={viewBoxWidth / 2} y={viewBoxHeight / 2} textAnchor="middle" fill="#77818B" fontSize="12">
+          No candles loaded
+        </text>
+      </svg>
+    );
+  }
+
+  // Calculate price and time ranges
+  const allPrices = candles.flatMap(c => [c.open, c.high, c.low, c.close]);
+  const [minPrice, maxPrice] = calculatePriceRange(allPrices);
+  const allTimes = candles.map(c => c.timestamp);
+  const [minTime, maxTime] = calculateTimeRange(allTimes);
 
   return (
-    <svg viewBox="0 0 239 422" style={{ width: '100%', height: '100%', display: 'block' }}>
+    <svg viewBox={`0 0 ${viewBoxWidth} ${viewBoxHeight}`} style={{ width: '100%', height: '100%', display: 'block' }}>
       {/* Background */}
-      <rect width={239} height={422} fill="#0C0F17" />
+      <rect width={viewBoxWidth} height={viewBoxHeight} fill="#0C0F17" />
 
       {/* Grid */}
-      <GridLines />
+      <g>
+        {Array.from({ length: 7 }, (_, i) => i * 1).map(i => (
+          <line key={`h${i}`} x1={0} y1={i * 60} x2={viewBoxWidth} y2={i * 60} stroke="#1E2630" strokeWidth="0.5" />
+        ))}
+        {Array.from({ length: 5 }, (_, i) => i * 1).map(i => (
+          <line key={`v${i}`} x1={i * 48} y1={0} x2={i * 48} y2={viewBoxHeight} stroke="#1E2630" strokeWidth="0.5" />
+        ))}
+      </g>
 
-      {/* Badge */}
+      {/* Badge with actual dimensions */}
       <rect x={5} y={4} width={84} height={14} fill="#141C25" stroke="#2A323D" strokeWidth="0.6" rx="2" />
-      <text x={47} y={13.5} textAnchor="middle" fill="#77818B" fontSize="6.5" fontFamily="'JetBrains Mono',monospace">1080 × 1920 (9:16)</text>
+      <text x={47} y={13.5} textAnchor="middle" fill="#77818B" fontSize="6.5" fontFamily="'JetBrains Mono',monospace">
+        {`${width} × ${height} (${width > height ? '16:9' : '9:16'})`}
+      </text>
 
       {/* Candles */}
-      {CANDLES.map(([x, o, c, h, l], i) => {
-        const bullish = c < o;
+      {candles.map((candle, i) => {
+        const bullish = candle.close >= candle.open;
         const color = bullish ? '#26A69A' : '#EF5350';
-        const bodyTop = Math.min(o, c);
-        const bodyH = Math.max(Math.abs(c - o), 1);
+        const x = (i / (candles.length - 1 || 1)) * (viewBoxWidth - 20) + 10;
+        const bodyTop = priceToPixelY(Math.max(candle.open, candle.close), minPrice, maxPrice, viewBoxHeight);
+        const bodyBottom = priceToPixelY(Math.min(candle.open, candle.close), minPrice, maxPrice, viewBoxHeight);
+        const bodyH = Math.max(bodyBottom - bodyTop, 1);
+        const wickTop = priceToPixelY(candle.high, minPrice, maxPrice, viewBoxHeight);
+        const wickBottom = priceToPixelY(candle.low, minPrice, maxPrice, viewBoxHeight);
         const isSelected = selectedIndex === i;
+
         return (
           <g key={i} onClick={() => onSelectCandle(i)} style={{ cursor: 'pointer' }}>
-            <line x1={x + 2.5} y1={h} x2={x + 2.5} y2={l} stroke={color} strokeWidth="1" />
-            <rect x={x} y={bodyTop} width={5} height={bodyH} fill={color} rx="0.3" />
+            <line x1={x} y1={wickTop} x2={x} y2={wickBottom} stroke={color} strokeWidth="1" />
+            <rect x={x - 2.5} y={bodyTop} width={5} height={bodyH} fill={color} rx="0.3" />
             {isSelected && (
-              <rect x={x - 2} y={bodyTop - 4} width={9} height={bodyH + 8}
+              <rect x={x - 5} y={bodyTop - 4} width={10} height={bodyH + 8}
                 fill="none" stroke="#E6E8EB" strokeWidth="0.8" strokeDasharray="2 1" rx="1" />
             )}
           </g>
@@ -73,58 +96,27 @@ function ChartSVG({ selectedIndex, onSelectCandle }: ChartSVGProps) {
       })}
 
       {/* Price labels */}
-      {priceLabels.map((p, i) => (
-        <text key={i} x={217} y={34 + i * 39} fill="#77818B" fontSize="6" textAnchor="start" fontFamily="'JetBrains Mono',monospace">{p}</text>
-      ))}
+      {Array.from({ length: 10 }, (_, i) => {
+        const price = minPrice + (i / 9) * (maxPrice - minPrice);
+        const y = priceToPixelY(price, minPrice, maxPrice, viewBoxHeight);
+        return (
+          <text key={`price${i}`} x={viewBoxWidth - 20} y={y + 2} fill="#77818B" fontSize="6" textAnchor="end" fontFamily="'JetBrains Mono',monospace">
+            {price.toFixed(5)}
+          </text>
+        );
+      })}
 
       {/* Time labels */}
-      <text x={40}  y={413} fill="#77818B" fontSize="6" textAnchor="middle" fontFamily="'JetBrains Mono',monospace">09:00</text>
-      <text x={105} y={413} fill="#77818B" fontSize="6" textAnchor="middle" fontFamily="'JetBrains Mono',monospace">09:30</text>
-      <text x={169} y={413} fill="#77818B" fontSize="6" textAnchor="middle" fontFamily="'JetBrains Mono',monospace">12:30</text>
-
-      {/* BSL */}
-      <text x={84} y={95} textAnchor="middle" fill="#E6E8EB" fontSize="6.5" fontWeight="600">Buy-side Liquidity (BSL)</text>
-      <line x1={62} y1={105} x2={105} y2={105} stroke="#E6E8EB" strokeWidth="0.8" strokeDasharray="3 2" />
-
-      {/* Short Position red zone */}
-      <rect x={126} y={130} width={64} height={93} fill="#EF5350" fillOpacity="0.12" />
-      <line x1={126} y1={168} x2={190} y2={168} stroke="#EF5350" strokeWidth="0.8" />
-      <rect x={130} y={136} width={56} height={19} rx="2" fill="#EF5350" fillOpacity="0.85" />
-      <text x={158} y={148} textAnchor="middle" fill="#fff" fontSize="6" fontWeight="600">Short Position</text>
-
-      {/* Green zone */}
-      <rect x={126} y={223} width={64} height={71} fill="#26A69A" fillOpacity="0.12" />
-
-      {/* FVG box */}
-      <rect x={129} y={184} width={68} height={28} fill="#F9C6B8" fillOpacity="0.3" stroke="#F9C6B8" strokeWidth="0.6" rx="1" />
-      <text x={163} y={195} textAnchor="middle" fill="#F9C6B8" fontSize="6" fontWeight="600">FVG</text>
-      <text x={163} y={204} textAnchor="middle" fill="#F9C6B8" fontSize="5">(Fair Value Gap)</text>
-
-      {/* Selection box */}
-      <rect x={111} y={181} width={22} height={63} fill="none" stroke="#E6E8EB" strokeWidth="1" rx="1" />
-      <rect x={110} y={180} width={4} height={4} fill="#E6E8EB" />
-      <rect x={128} y={180} width={4} height={4} fill="#E6E8EB" />
-      <rect x={110} y={240} width={4} height={4} fill="#E6E8EB" />
-      <rect x={128} y={240} width={4} height={4} fill="#E6E8EB" />
-
-      {/* Liquidity Sweep */}
-      <text x={75} y={208} textAnchor="middle" fill="#EF5350" fontSize="6" fontWeight="600">Liquidity Sweep</text>
-      <line x1={72} y1={200} x2={82} y2={180} stroke="#EF5350" strokeWidth="0.8" markerEnd="url(#csarr)" />
-
-      {/* MSS */}
-      <line x1={11} y1={229} x2={126} y2={229} stroke="#E6E8EB" strokeWidth="0.8" strokeDasharray="3 2" />
-      <text x={68} y={228} textAnchor="middle" fill="#E6E8EB" fontSize="5.5" dy="-1">MSS</text>
-      <text x={68} y={239} textAnchor="middle" fill="#9FA8B3" fontSize="4.5">(Market Structure Shift)</text>
-
-      {/* Tooltip */}
-      <rect x={46} y={250} width={150} height={16} fill="#1A2130" stroke="#3A4555" strokeWidth="0.6" rx="2" />
-      <text x={121} y={261} textAnchor="middle" fill="#C9CED6" fontSize="6" fontWeight="500">Candle #14 (Bearish Displacement)</text>
-
-      <defs>
-        <marker id="csarr" markerWidth="4" markerHeight="4" refX="2" refY="2" orient="auto">
-          <path d="M0 0 L4 2 L0 4" fill="none" stroke="#EF5350" strokeWidth="0.8" />
-        </marker>
-      </defs>
+      {Array.from({ length: 3 }, (_, i) => {
+        const timeIdx = Math.floor((i / 2) * (candles.length - 1));
+        const x = (timeIdx / (candles.length - 1 || 1)) * (viewBoxWidth - 20) + 10;
+        const time = new Date(candles[timeIdx].timestamp).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+        return (
+          <text key={`time${i}`} x={x} y={viewBoxHeight - 2} fill="#77818B" fontSize="6" textAnchor="middle" fontFamily="'JetBrains Mono',monospace">
+            {time}
+          </text>
+        );
+      })}
     </svg>
   );
 }
@@ -154,14 +146,28 @@ const css = `
 `;
 
 export function CanvasStage() {
-  const [selectedCandle, setSelectedCandle] = useState<number | null>(13); // #14 pre-selected
+  const currentProject = useChartStore((s) => s.currentProject);
+  const [selectedCandle, setSelectedCandle] = React.useState<number | null>(null);
+
+  // Get all candles from project
+  const candles = useMemo(() => {
+    return getAllCandles(currentProject);
+  }, [currentProject]);
+
+  const { width, height } = currentProject?.settings || { width: 1080, height: 1920 };
 
   return (
     <>
       <style>{css}</style>
       <div className="canvas-stage">
         <div className="canvas-stage-frame">
-          <ChartSVG selectedIndex={selectedCandle} onSelectCandle={setSelectedCandle} />
+          <ChartSVG
+            candles={candles}
+            selectedIndex={selectedCandle}
+            onSelectCandle={setSelectedCandle}
+            width={width}
+            height={height}
+          />
         </div>
       </div>
     </>

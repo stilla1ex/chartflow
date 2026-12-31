@@ -379,5 +379,96 @@ describe('Scene Round-Trip Conversion - Strict Equality', () => {
     expect(restoredScene2.drawings[0].id).toBe('d1');
     expect(restoredScene2.annotations[0].id).toBe('a1');
   });
+
+  it('should preserve data when track is renamed', () => {
+    // Test: rename the first track should NOT lose data
+    const originalScene: SceneDocumentType = {
+      schemaVersion: 1,
+      id: '550e8400-e29b-41d4-a716-446655440006',
+      projectId: 'project-renamed-track',
+      canvas: { width: 1920, height: 1080, aspectRatio: '16:9' },
+      fps: 30,
+      duration: 10000,
+      candles: [{ id: 'c1', open: 100, high: 110, low: 95, close: 105, start: 1000, duration: 5000, colors: { wick: '#888', body: '#000' } }],
+      drawings: [{ id: 'd1', type: 'trendline', x: 10, y: 20, width: 100, height: 150, color: '#FF0000', borderWidth: 2, opacity: 0.9, rotation: 0, content: undefined }],
+      annotations: [{ id: 'a1', type: 'fvg', startCandleIndex: 0, endCandleIndex: 1, highPrice: 110, lowPrice: 100, color: '#FF00FF', label: 'FVG', direction: 'bullish' }],
+      cameraKeyframes: [{ time: 0, zoom: 1, x: 0, y: 0, easing: 'linear' }],
+      timelineTracks: [
+        { id: 'track-1', objectId: 'obj-1', objectName: 'Renamed Track Name', clips: [], locked: false, visible: true }
+      ],
+      exportSettings: { format: 'mp4', quality: 'high', fps: 30, aspectRatio: '16:9' },
+      createdAt: '2024-01-01T00:00:00Z',
+      updatedAt: '2024-01-01T00:00:00Z',
+    };
+
+    const mockProjectData: ProjectData = {
+      id: 'project-renamed-track',
+      workspaceId: 'ws-1',
+      title: 'Renamed Track Project',
+      ratio: '16:9',
+      duration: 10000,
+      fps: 30,
+      tags: [],
+      version: 1,
+      createdAt: '2024-01-01T00:00:00Z',
+      updatedAt: '2024-01-01T00:00:00Z',
+      scene: originalScene,
+      deletedAt: null,
+    };
+
+    const project = sceneToProject(originalScene, mockProjectData);
+    const restoredScene = projectToScene(project, 'project-renamed-track', originalScene.id);
+
+    // Data should be preserved even though track name doesn't match keywords
+    expect(restoredScene.candles).toHaveLength(1);
+    expect(restoredScene.drawings).toHaveLength(1);
+    expect(restoredScene.annotations).toHaveLength(1);
+    expect(restoredScene.cameraKeyframes).toHaveLength(1);
+  });
+
+  it('should preserve data when track is missing', () => {
+    // Test: even with multiple tracks where none match, data should attach to first
+    const originalScene: SceneDocumentType = {
+      schemaVersion: 1,
+      id: '550e8400-e29b-41d4-a716-446655440007',
+      projectId: 'project-no-matching-track',
+      canvas: { width: 1920, height: 1080, aspectRatio: '16:9' },
+      fps: 30,
+      duration: 10000,
+      candles: [{ id: 'c1', open: 100, high: 110, low: 95, close: 105, start: 1000, duration: 5000, colors: { wick: '#888', body: '#000' } }],
+      drawings: [],
+      annotations: [],
+      cameraKeyframes: [],
+      timelineTracks: [
+        { id: 'track-audio', objectId: 'obj-audio', objectName: 'Audio Track', clips: [], locked: false, visible: true },
+        { id: 'track-other', objectId: 'obj-other', objectName: 'Other Track', clips: [], locked: false, visible: true },
+      ],
+      exportSettings: { format: 'mp4', quality: 'high', fps: 30, aspectRatio: '16:9' },
+      createdAt: '2024-01-01T00:00:00Z',
+      updatedAt: '2024-01-01T00:00:00Z',
+    };
+
+    const mockProjectData: ProjectData = {
+      id: 'project-no-matching-track',
+      workspaceId: 'ws-1',
+      title: 'No Match Project',
+      ratio: '16:9',
+      duration: 10000,
+      fps: 30,
+      tags: [],
+      version: 1,
+      createdAt: '2024-01-01T00:00:00Z',
+      updatedAt: '2024-01-01T00:00:00Z',
+      scene: originalScene,
+      deletedAt: null,
+    };
+
+    const project = sceneToProject(originalScene, mockProjectData);
+    const restoredScene = projectToScene(project, 'project-no-matching-track', originalScene.id);
+
+    // Data should be preserved and attached to first track, never lost
+    expect(restoredScene.candles).toHaveLength(1);
+    expect(restoredScene.candles[0].id).toBe('c1');
+  });
 });
 
