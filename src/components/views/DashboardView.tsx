@@ -7,7 +7,7 @@ import {
   Plus, Upload, Play, Pencil, Ellipsis, Loader,
 } from 'lucide-react';
 import { projectsService } from '@/src/services/projectsService';
-import { Chart1, Chart2, Chart3, Chart4, Chart5, Chart6 } from './DashboardCharts';
+import { ProjectThumbnail } from './ProjectThumbnail';
 
 interface ProjectData {
   id: string;
@@ -19,7 +19,10 @@ interface ProjectData {
   createdAt: string;
   updatedAt: string;
   version: number;
-  scene: any;
+  preview?: {
+    candles: any[];
+    drawings: any[];
+  } | null;
 }
 
 interface ListResponse {
@@ -34,7 +37,6 @@ interface ListResponse {
   };
 }
 
-const CHARTS = [Chart1, Chart2, Chart3, Chart4, Chart5, Chart6];
 const WIDE_RATIOS = ['16:9'];
 
 const styles = `
@@ -416,8 +418,7 @@ const styles = `
   }
 `;
 
-function ProjectCard({ project, onOpen, chartIndex }: { project: ProjectData; onOpen: (projectId?: string) => void; chartIndex: number }) {
-  const Chart = CHARTS[chartIndex % CHARTS.length];
+function ProjectCard({ project, onOpen }: { project: ProjectData; onOpen: (projectId?: string) => void }) {
   const isWide = WIDE_RATIOS.includes(project.ratio);
   const edited = new Date(project.updatedAt);
   const now = new Date();
@@ -433,6 +434,10 @@ function ProjectCard({ project, onOpen, chartIndex }: { project: ProjectData; on
 
   const meta = `${project.ratio} • ${(project.duration / 1000).toFixed(0)}s • ${project.fps} FPS`;
 
+  // Calculate thumbnail dimensions
+  const thumbWidth = isWide ? 459 : 154;
+  const thumbHeight = isWide ? 226 : 236;
+
   return (
     <div className="db-card" onClick={() => onOpen(project.id)}>
       <div className="db-card-thumb">
@@ -440,7 +445,11 @@ function ProjectCard({ project, onOpen, chartIndex }: { project: ProjectData; on
           ? { width: '100%', maxWidth: 459, height: 226 }
           : { width: 154, height: 236 }
         }>
-          <Chart />
+          <ProjectThumbnail
+            preview={project.preview}
+            width={thumbWidth}
+            height={thumbHeight}
+          />
         </div>
       </div>
       <div className="db-card-body">
@@ -682,12 +691,11 @@ export function DashboardView({ onOpenEditor }: DashboardViewProps) {
 
             {!loading && !error && projects.length > 0 && (
               <div className="db-grid">
-                {projects.map((p, i) => (
+                {projects.map((p) => (
                   <ProjectCard
                     key={p.id}
                     project={p}
                     onOpen={handleOpenProject}
-                    chartIndex={i}
                   />
                 ))}
               </div>

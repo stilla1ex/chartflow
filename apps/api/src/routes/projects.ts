@@ -78,6 +78,7 @@ export async function setupProjectRoutes(app: FastifyInstance) {
           version: schema.projects.version,
           createdAt: schema.projects.createdAt,
           updatedAt: schema.projects.updatedAt,
+          scene: schema.projects.scene,
         })
         .from(schema.projects)
         .where(and(...whereConditions)) as any;
@@ -100,6 +101,16 @@ export async function setupProjectRoutes(app: FastifyInstance) {
       // Get projects
       const projects = await query.limit(params.limit).offset(params.offset);
 
+      // Extract preview data (candles and drawings only) from scene
+      const projectsWithPreview = projects.map((p: any) => ({
+        ...p,
+        preview: p.scene ? {
+          candles: p.scene.candles || [],
+          drawings: p.scene.drawings || [],
+        } : null,
+        scene: undefined, // Remove full scene from list response
+      }));
+
       // Get total count
       const countResult = await db
         .select({ count: schema.projects.id })
@@ -113,7 +124,7 @@ export async function setupProjectRoutes(app: FastifyInstance) {
       return reply.send({
         success: true,
         data: {
-          projects,
+          projects: projectsWithPreview,
           pagination: {
             total,
             limit: params.limit,
