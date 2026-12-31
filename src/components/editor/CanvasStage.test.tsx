@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { sceneToProject, projectToScene } from '@/src/utils/sceneConversion';
+import { calculateAnimationFrame } from '@/src/utils/animationEngine';
 import type { SceneDocumentType } from '@chartflow/shared';
 import type { ProjectData } from '@/src/services/projectsService';
 
@@ -1005,19 +1006,20 @@ describe('CanvasStage Animation', () => {
       return { candles, drawings };
     };
 
-    it('should show nothing at time 0 (before animation starts)', () => {
+    it('should show first candle at time 0 (animation started, candle begins forming)', () => {
       const { candles, drawings } = createTestProject();
-      const { calculateAnimationFrame } = require('@/src/utils/animationEngine');
       
       const frame = calculateAnimationFrame(0, candles, drawings);
       
-      expect(frame.candles).toHaveLength(0);
+      // First candle starts at 0ms, so it's visible with progress=0
+      expect(frame.candles).toHaveLength(1);
+      expect(frame.candles[0].id).toBe('candle-1');
+      expect(frame.candles[0].animationProgress).toBe(0);
       expect(frame.drawings).toHaveLength(0);
     });
 
     it('should show first candle forming at 0.3s', () => {
       const { candles, drawings } = createTestProject();
-      const { calculateAnimationFrame } = require('@/src/utils/animationEngine');
       
       const frame = calculateAnimationFrame(0.3, candles, drawings);
       
@@ -1033,17 +1035,21 @@ describe('CanvasStage Animation', () => {
 
     it('should show multiple candles and drawings at 5.4s', () => {
       const { candles, drawings } = createTestProject();
-      const { calculateAnimationFrame } = require('@/src/utils/animationEngine');
       
       const frame = calculateAnimationFrame(5.4, candles, drawings);
       
-      // At 5.4s, candles 0-8 are complete (9 candles)
-      expect(frame.candles).toHaveLength(9);
+      // At 5.4s (5400ms), candles 0-8 are complete, candle 9 is starting at 5400ms
+      expect(frame.candles).toHaveLength(10);
       
-      // First 8 should be complete
-      for (let i = 0; i < 8; i++) {
+      // First 9 candles (0-8) should be complete
+      for (let i = 0; i < 9; i++) {
         expect(frame.candles[i].isComplete).toBe(true);
       }
+      
+      // Candle 9 should just be starting (progress = 0)
+      expect(frame.candles[9].id).toBe('candle-10');
+      expect(frame.candles[9].isComplete).toBe(false);
+      expect(frame.candles[9].animationProgress).toBe(0);
       
       // All 3 drawings should be visible
       expect(frame.drawings).toHaveLength(3);
@@ -1055,7 +1061,6 @@ describe('CanvasStage Animation', () => {
 
     it('should show complete chart at 10.8s (end of animation)', () => {
       const { candles, drawings } = createTestProject();
-      const { calculateAnimationFrame } = require('@/src/utils/animationEngine');
       
       const frame = calculateAnimationFrame(10.8, candles, drawings);
       

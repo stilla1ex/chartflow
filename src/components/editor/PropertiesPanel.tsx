@@ -479,7 +479,7 @@ export function PropertiesPanel() {
   }
 
   const bullish = candle.close >= candle.open;
-  const bodySize = Math.abs(candle.close - candle.open);
+  const bodySize = Math.abs(candle.close - candle.open) * 10000; // Convert to pips
 
   return (
     <>

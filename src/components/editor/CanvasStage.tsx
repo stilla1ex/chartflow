@@ -406,13 +406,16 @@ function ChartSVG({ candles, drawings, width, height, viewWidth, viewHeight, sel
         );
       })}
 
-      {/* Time axis (bottom) */}
+      {/* Time axis (bottom) - show time from start of video */}
       {Array.from({ length: 4 }, (_, i) => {
         const timeFraction = i / 3;
-        const time = minTime + timeFraction * (maxTime - minTime);
+        const timeMs = minTime + timeFraction * (maxTime - minTime);
         const x = chartX + timeFraction * chartWidth;
-        const date = new Date(time);
-        const timeStr = date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+        // Show time from start (0) in seconds
+        const secondsFromStart = Math.floor(timeMs / 1000);
+        const mins = Math.floor(secondsFromStart / 60);
+        const secs = secondsFromStart % 60;
+        const timeStr = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
         return (
           <text
             key={`time${i}`}

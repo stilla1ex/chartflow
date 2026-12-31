@@ -58,12 +58,17 @@ describe('animationEngine', () => {
   ];
 
   describe('calculateAnimationFrame', () => {
-    it('should show nothing at time 0 (before first candle)', () => {
+    it('should show first candle at time 0 (candle starts at 0ms, progress=0)', () => {
       const candles = createTestCandles();
       const drawings = createTestDrawings();
       const frame = calculateAnimationFrame(0, candles, drawings);
 
-      expect(frame.candles).toHaveLength(0);
+      // First candle starts at 0ms, so it should be visible with 0% progress
+      expect(frame.candles).toHaveLength(1);
+      expect(frame.candles[0].id).toBe('c1');
+      expect(frame.candles[0].animationProgress).toBe(0);
+      
+      // Drawings don't start until later
       expect(frame.drawings).toHaveLength(0);
     });
 
@@ -100,20 +105,21 @@ describe('animationEngine', () => {
       const drawings = createTestDrawings();
       const frame = calculateAnimationFrame(5.4, candles, drawings);
 
-      // At 5.4s (5400ms), candles 0-8 are complete, candle 9 is forming
-      // 5400ms / 600ms per candle = 9 complete candles (0-8), candle 9 at 0ms
-      expect(frame.candles).toHaveLength(9);
+      // At 5.4s (5400ms), candles 0-8 are complete (ended at 5400ms), candle 9 is starting
+      // 5400ms / 600ms per candle = 9 complete candles (0-8), candle 9 starts at 5400ms (progress=0)
+      expect(frame.candles).toHaveLength(10);
       
-      // First 8 candles should be complete
-      for (let i = 0; i < 8; i++) {
+      // First 9 candles should be complete (0-8)
+      for (let i = 0; i < 9; i++) {
         expect(frame.candles[i].isComplete).toBe(true);
         expect(frame.candles[i].animationProgress).toBe(1);
       }
       
-      // Candle 9 should just be starting
-      const formingCandle = frame.candles[8];
-      expect(formingCandle.id).toBe('c9');
-      expect(formingCandle.isComplete).toBe(true); // Actually complete since 5400 >= 5400
+      // Candle 10 (index 9) should just be starting at 5400ms
+      const formingCandle = frame.candles[9];
+      expect(formingCandle.id).toBe('c10');
+      expect(formingCandle.isComplete).toBe(false);
+      expect(formingCandle.animationProgress).toBe(0); // Just started
       
       // All 3 drawings should be visible
       expect(frame.drawings).toHaveLength(3);
