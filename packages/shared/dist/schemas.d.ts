@@ -337,6 +337,13 @@ export declare const SceneDocumentSchema: z.ZodEffects<z.ZodEffects<z.ZodObject<
         opacity: z.ZodNumber;
         rotation: z.ZodNumber;
         content: z.ZodOptional<z.ZodString>;
+        price: z.ZodOptional<z.ZodNumber>;
+        startTime: z.ZodOptional<z.ZodNumber>;
+        endTime: z.ZodOptional<z.ZodNumber>;
+        startPrice: z.ZodOptional<z.ZodNumber>;
+        endPrice: z.ZodOptional<z.ZodNumber>;
+        highPrice: z.ZodOptional<z.ZodNumber>;
+        lowPrice: z.ZodOptional<z.ZodNumber>;
     }, "strip", z.ZodTypeAny, {
         opacity: number;
         x: number;
@@ -349,6 +356,13 @@ export declare const SceneDocumentSchema: z.ZodEffects<z.ZodEffects<z.ZodObject<
         color: string;
         borderWidth: number;
         content?: string | undefined;
+        price?: number | undefined;
+        startTime?: number | undefined;
+        endTime?: number | undefined;
+        startPrice?: number | undefined;
+        endPrice?: number | undefined;
+        highPrice?: number | undefined;
+        lowPrice?: number | undefined;
     }, {
         opacity: number;
         x: number;
@@ -361,6 +375,13 @@ export declare const SceneDocumentSchema: z.ZodEffects<z.ZodEffects<z.ZodObject<
         color: string;
         borderWidth: number;
         content?: string | undefined;
+        price?: number | undefined;
+        startTime?: number | undefined;
+        endTime?: number | undefined;
+        startPrice?: number | undefined;
+        endPrice?: number | undefined;
+        highPrice?: number | undefined;
+        lowPrice?: number | undefined;
     }>, "many">;
     annotations: z.ZodArray<z.ZodEffects<z.ZodObject<{
         id: z.ZodString;
@@ -376,40 +397,40 @@ export declare const SceneDocumentSchema: z.ZodEffects<z.ZodEffects<z.ZodObject<
         type: "fvg" | "orderblock" | "liquidity" | "bos" | "mss" | "structure";
         id: string;
         color: string;
-        startCandleIndex: number;
-        endCandleIndex: number;
         highPrice: number;
         lowPrice: number;
+        startCandleIndex: number;
+        endCandleIndex: number;
         label?: string | undefined;
         direction?: "bullish" | "bearish" | undefined;
     }, {
         type: "fvg" | "orderblock" | "liquidity" | "bos" | "mss" | "structure";
         id: string;
         color: string;
-        startCandleIndex: number;
-        endCandleIndex: number;
         highPrice: number;
         lowPrice: number;
+        startCandleIndex: number;
+        endCandleIndex: number;
         label?: string | undefined;
         direction?: "bullish" | "bearish" | undefined;
     }>, {
         type: "fvg" | "orderblock" | "liquidity" | "bos" | "mss" | "structure";
         id: string;
         color: string;
-        startCandleIndex: number;
-        endCandleIndex: number;
         highPrice: number;
         lowPrice: number;
+        startCandleIndex: number;
+        endCandleIndex: number;
         label?: string | undefined;
         direction?: "bullish" | "bearish" | undefined;
     }, {
         type: "fvg" | "orderblock" | "liquidity" | "bos" | "mss" | "structure";
         id: string;
         color: string;
-        startCandleIndex: number;
-        endCandleIndex: number;
         highPrice: number;
         lowPrice: number;
+        startCandleIndex: number;
+        endCandleIndex: number;
         label?: string | undefined;
         direction?: "bullish" | "bearish" | undefined;
     }>, "many">;
@@ -446,16 +467,16 @@ export declare const SceneDocumentSchema: z.ZodEffects<z.ZodEffects<z.ZodObject<
         }, "strip", z.ZodTypeAny, {
             id: string;
             duration: number;
+            startTime: number;
             trackId: string;
             objectId: string;
-            startTime: number;
             property: "opacity" | "scale" | "x" | "y" | "rotation" | "height" | "width" | "scaleY" | "scaleX";
         }, {
             id: string;
             duration: number;
+            startTime: number;
             trackId: string;
             objectId: string;
-            startTime: number;
             property: "opacity" | "scale" | "x" | "y" | "rotation" | "height" | "width" | "scaleY" | "scaleX";
         }>, "many">;
         locked: z.ZodDefault<z.ZodBoolean>;
@@ -467,9 +488,9 @@ export declare const SceneDocumentSchema: z.ZodEffects<z.ZodEffects<z.ZodObject<
         clips: {
             id: string;
             duration: number;
+            startTime: number;
             trackId: string;
             objectId: string;
-            startTime: number;
             property: "opacity" | "scale" | "x" | "y" | "rotation" | "height" | "width" | "scaleY" | "scaleX";
         }[];
         locked: boolean;
@@ -481,9 +502,9 @@ export declare const SceneDocumentSchema: z.ZodEffects<z.ZodEffects<z.ZodObject<
         clips: {
             id: string;
             duration: number;
+            startTime: number;
             trackId: string;
             objectId: string;
-            startTime: number;
             property: "opacity" | "scale" | "x" | "y" | "rotation" | "height" | "width" | "scaleY" | "scaleX";
         }[];
         locked?: boolean | undefined;
@@ -551,15 +572,22 @@ export declare const SceneDocumentSchema: z.ZodEffects<z.ZodEffects<z.ZodObject<
         color: string;
         borderWidth: number;
         content?: string | undefined;
+        price?: number | undefined;
+        startTime?: number | undefined;
+        endTime?: number | undefined;
+        startPrice?: number | undefined;
+        endPrice?: number | undefined;
+        highPrice?: number | undefined;
+        lowPrice?: number | undefined;
     }[];
     annotations: {
         type: "fvg" | "orderblock" | "liquidity" | "bos" | "mss" | "structure";
         id: string;
         color: string;
-        startCandleIndex: number;
-        endCandleIndex: number;
         highPrice: number;
         lowPrice: number;
+        startCandleIndex: number;
+        endCandleIndex: number;
         label?: string | undefined;
         direction?: "bullish" | "bearish" | undefined;
     }[];
@@ -577,9 +605,9 @@ export declare const SceneDocumentSchema: z.ZodEffects<z.ZodEffects<z.ZodObject<
         clips: {
             id: string;
             duration: number;
+            startTime: number;
             trackId: string;
             objectId: string;
-            startTime: number;
             property: "opacity" | "scale" | "x" | "y" | "rotation" | "height" | "width" | "scaleY" | "scaleX";
         }[];
         locked: boolean;
@@ -635,15 +663,22 @@ export declare const SceneDocumentSchema: z.ZodEffects<z.ZodEffects<z.ZodObject<
         color: string;
         borderWidth: number;
         content?: string | undefined;
+        price?: number | undefined;
+        startTime?: number | undefined;
+        endTime?: number | undefined;
+        startPrice?: number | undefined;
+        endPrice?: number | undefined;
+        highPrice?: number | undefined;
+        lowPrice?: number | undefined;
     }[];
     annotations: {
         type: "fvg" | "orderblock" | "liquidity" | "bos" | "mss" | "structure";
         id: string;
         color: string;
-        startCandleIndex: number;
-        endCandleIndex: number;
         highPrice: number;
         lowPrice: number;
+        startCandleIndex: number;
+        endCandleIndex: number;
         label?: string | undefined;
         direction?: "bullish" | "bearish" | undefined;
     }[];
@@ -661,9 +696,9 @@ export declare const SceneDocumentSchema: z.ZodEffects<z.ZodEffects<z.ZodObject<
         clips: {
             id: string;
             duration: number;
+            startTime: number;
             trackId: string;
             objectId: string;
-            startTime: number;
             property: "opacity" | "scale" | "x" | "y" | "rotation" | "height" | "width" | "scaleY" | "scaleX";
         }[];
         locked?: boolean | undefined;
@@ -719,15 +754,22 @@ export declare const SceneDocumentSchema: z.ZodEffects<z.ZodEffects<z.ZodObject<
         color: string;
         borderWidth: number;
         content?: string | undefined;
+        price?: number | undefined;
+        startTime?: number | undefined;
+        endTime?: number | undefined;
+        startPrice?: number | undefined;
+        endPrice?: number | undefined;
+        highPrice?: number | undefined;
+        lowPrice?: number | undefined;
     }[];
     annotations: {
         type: "fvg" | "orderblock" | "liquidity" | "bos" | "mss" | "structure";
         id: string;
         color: string;
-        startCandleIndex: number;
-        endCandleIndex: number;
         highPrice: number;
         lowPrice: number;
+        startCandleIndex: number;
+        endCandleIndex: number;
         label?: string | undefined;
         direction?: "bullish" | "bearish" | undefined;
     }[];
@@ -745,9 +787,9 @@ export declare const SceneDocumentSchema: z.ZodEffects<z.ZodEffects<z.ZodObject<
         clips: {
             id: string;
             duration: number;
+            startTime: number;
             trackId: string;
             objectId: string;
-            startTime: number;
             property: "opacity" | "scale" | "x" | "y" | "rotation" | "height" | "width" | "scaleY" | "scaleX";
         }[];
         locked: boolean;
@@ -803,15 +845,22 @@ export declare const SceneDocumentSchema: z.ZodEffects<z.ZodEffects<z.ZodObject<
         color: string;
         borderWidth: number;
         content?: string | undefined;
+        price?: number | undefined;
+        startTime?: number | undefined;
+        endTime?: number | undefined;
+        startPrice?: number | undefined;
+        endPrice?: number | undefined;
+        highPrice?: number | undefined;
+        lowPrice?: number | undefined;
     }[];
     annotations: {
         type: "fvg" | "orderblock" | "liquidity" | "bos" | "mss" | "structure";
         id: string;
         color: string;
-        startCandleIndex: number;
-        endCandleIndex: number;
         highPrice: number;
         lowPrice: number;
+        startCandleIndex: number;
+        endCandleIndex: number;
         label?: string | undefined;
         direction?: "bullish" | "bearish" | undefined;
     }[];
@@ -829,9 +878,9 @@ export declare const SceneDocumentSchema: z.ZodEffects<z.ZodEffects<z.ZodObject<
         clips: {
             id: string;
             duration: number;
+            startTime: number;
             trackId: string;
             objectId: string;
-            startTime: number;
             property: "opacity" | "scale" | "x" | "y" | "rotation" | "height" | "width" | "scaleY" | "scaleX";
         }[];
         locked?: boolean | undefined;
@@ -887,15 +936,22 @@ export declare const SceneDocumentSchema: z.ZodEffects<z.ZodEffects<z.ZodObject<
         color: string;
         borderWidth: number;
         content?: string | undefined;
+        price?: number | undefined;
+        startTime?: number | undefined;
+        endTime?: number | undefined;
+        startPrice?: number | undefined;
+        endPrice?: number | undefined;
+        highPrice?: number | undefined;
+        lowPrice?: number | undefined;
     }[];
     annotations: {
         type: "fvg" | "orderblock" | "liquidity" | "bos" | "mss" | "structure";
         id: string;
         color: string;
-        startCandleIndex: number;
-        endCandleIndex: number;
         highPrice: number;
         lowPrice: number;
+        startCandleIndex: number;
+        endCandleIndex: number;
         label?: string | undefined;
         direction?: "bullish" | "bearish" | undefined;
     }[];
@@ -913,9 +969,9 @@ export declare const SceneDocumentSchema: z.ZodEffects<z.ZodEffects<z.ZodObject<
         clips: {
             id: string;
             duration: number;
+            startTime: number;
             trackId: string;
             objectId: string;
-            startTime: number;
             property: "opacity" | "scale" | "x" | "y" | "rotation" | "height" | "width" | "scaleY" | "scaleX";
         }[];
         locked: boolean;
@@ -971,15 +1027,22 @@ export declare const SceneDocumentSchema: z.ZodEffects<z.ZodEffects<z.ZodObject<
         color: string;
         borderWidth: number;
         content?: string | undefined;
+        price?: number | undefined;
+        startTime?: number | undefined;
+        endTime?: number | undefined;
+        startPrice?: number | undefined;
+        endPrice?: number | undefined;
+        highPrice?: number | undefined;
+        lowPrice?: number | undefined;
     }[];
     annotations: {
         type: "fvg" | "orderblock" | "liquidity" | "bos" | "mss" | "structure";
         id: string;
         color: string;
-        startCandleIndex: number;
-        endCandleIndex: number;
         highPrice: number;
         lowPrice: number;
+        startCandleIndex: number;
+        endCandleIndex: number;
         label?: string | undefined;
         direction?: "bullish" | "bearish" | undefined;
     }[];
@@ -997,9 +1060,9 @@ export declare const SceneDocumentSchema: z.ZodEffects<z.ZodEffects<z.ZodObject<
         clips: {
             id: string;
             duration: number;
+            startTime: number;
             trackId: string;
             objectId: string;
-            startTime: number;
             property: "opacity" | "scale" | "x" | "y" | "rotation" | "height" | "width" | "scaleY" | "scaleX";
         }[];
         locked?: boolean | undefined;
@@ -1181,6 +1244,13 @@ export declare const CreateSceneDocumentInputSchema: z.ZodObject<{
         opacity: z.ZodNumber;
         rotation: z.ZodNumber;
         content: z.ZodOptional<z.ZodString>;
+        price: z.ZodOptional<z.ZodNumber>;
+        startTime: z.ZodOptional<z.ZodNumber>;
+        endTime: z.ZodOptional<z.ZodNumber>;
+        startPrice: z.ZodOptional<z.ZodNumber>;
+        endPrice: z.ZodOptional<z.ZodNumber>;
+        highPrice: z.ZodOptional<z.ZodNumber>;
+        lowPrice: z.ZodOptional<z.ZodNumber>;
     }, "strip", z.ZodTypeAny, {
         opacity: number;
         x: number;
@@ -1193,6 +1263,13 @@ export declare const CreateSceneDocumentInputSchema: z.ZodObject<{
         color: string;
         borderWidth: number;
         content?: string | undefined;
+        price?: number | undefined;
+        startTime?: number | undefined;
+        endTime?: number | undefined;
+        startPrice?: number | undefined;
+        endPrice?: number | undefined;
+        highPrice?: number | undefined;
+        lowPrice?: number | undefined;
     }, {
         opacity: number;
         x: number;
@@ -1205,6 +1282,13 @@ export declare const CreateSceneDocumentInputSchema: z.ZodObject<{
         color: string;
         borderWidth: number;
         content?: string | undefined;
+        price?: number | undefined;
+        startTime?: number | undefined;
+        endTime?: number | undefined;
+        startPrice?: number | undefined;
+        endPrice?: number | undefined;
+        highPrice?: number | undefined;
+        lowPrice?: number | undefined;
     }>, "many">;
     annotations: z.ZodArray<z.ZodEffects<z.ZodObject<{
         id: z.ZodString;
@@ -1220,40 +1304,40 @@ export declare const CreateSceneDocumentInputSchema: z.ZodObject<{
         type: "fvg" | "orderblock" | "liquidity" | "bos" | "mss" | "structure";
         id: string;
         color: string;
-        startCandleIndex: number;
-        endCandleIndex: number;
         highPrice: number;
         lowPrice: number;
+        startCandleIndex: number;
+        endCandleIndex: number;
         label?: string | undefined;
         direction?: "bullish" | "bearish" | undefined;
     }, {
         type: "fvg" | "orderblock" | "liquidity" | "bos" | "mss" | "structure";
         id: string;
         color: string;
-        startCandleIndex: number;
-        endCandleIndex: number;
         highPrice: number;
         lowPrice: number;
+        startCandleIndex: number;
+        endCandleIndex: number;
         label?: string | undefined;
         direction?: "bullish" | "bearish" | undefined;
     }>, {
         type: "fvg" | "orderblock" | "liquidity" | "bos" | "mss" | "structure";
         id: string;
         color: string;
-        startCandleIndex: number;
-        endCandleIndex: number;
         highPrice: number;
         lowPrice: number;
+        startCandleIndex: number;
+        endCandleIndex: number;
         label?: string | undefined;
         direction?: "bullish" | "bearish" | undefined;
     }, {
         type: "fvg" | "orderblock" | "liquidity" | "bos" | "mss" | "structure";
         id: string;
         color: string;
-        startCandleIndex: number;
-        endCandleIndex: number;
         highPrice: number;
         lowPrice: number;
+        startCandleIndex: number;
+        endCandleIndex: number;
         label?: string | undefined;
         direction?: "bullish" | "bearish" | undefined;
     }>, "many">;
@@ -1290,16 +1374,16 @@ export declare const CreateSceneDocumentInputSchema: z.ZodObject<{
         }, "strip", z.ZodTypeAny, {
             id: string;
             duration: number;
+            startTime: number;
             trackId: string;
             objectId: string;
-            startTime: number;
             property: "opacity" | "scale" | "x" | "y" | "rotation" | "height" | "width" | "scaleY" | "scaleX";
         }, {
             id: string;
             duration: number;
+            startTime: number;
             trackId: string;
             objectId: string;
-            startTime: number;
             property: "opacity" | "scale" | "x" | "y" | "rotation" | "height" | "width" | "scaleY" | "scaleX";
         }>, "many">;
         locked: z.ZodDefault<z.ZodBoolean>;
@@ -1311,9 +1395,9 @@ export declare const CreateSceneDocumentInputSchema: z.ZodObject<{
         clips: {
             id: string;
             duration: number;
+            startTime: number;
             trackId: string;
             objectId: string;
-            startTime: number;
             property: "opacity" | "scale" | "x" | "y" | "rotation" | "height" | "width" | "scaleY" | "scaleX";
         }[];
         locked: boolean;
@@ -1325,9 +1409,9 @@ export declare const CreateSceneDocumentInputSchema: z.ZodObject<{
         clips: {
             id: string;
             duration: number;
+            startTime: number;
             trackId: string;
             objectId: string;
-            startTime: number;
             property: "opacity" | "scale" | "x" | "y" | "rotation" | "height" | "width" | "scaleY" | "scaleX";
         }[];
         locked?: boolean | undefined;
@@ -1395,15 +1479,22 @@ export declare const CreateSceneDocumentInputSchema: z.ZodObject<{
         color: string;
         borderWidth: number;
         content?: string | undefined;
+        price?: number | undefined;
+        startTime?: number | undefined;
+        endTime?: number | undefined;
+        startPrice?: number | undefined;
+        endPrice?: number | undefined;
+        highPrice?: number | undefined;
+        lowPrice?: number | undefined;
     }[];
     annotations: {
         type: "fvg" | "orderblock" | "liquidity" | "bos" | "mss" | "structure";
         id: string;
         color: string;
-        startCandleIndex: number;
-        endCandleIndex: number;
         highPrice: number;
         lowPrice: number;
+        startCandleIndex: number;
+        endCandleIndex: number;
         label?: string | undefined;
         direction?: "bullish" | "bearish" | undefined;
     }[];
@@ -1421,9 +1512,9 @@ export declare const CreateSceneDocumentInputSchema: z.ZodObject<{
         clips: {
             id: string;
             duration: number;
+            startTime: number;
             trackId: string;
             objectId: string;
-            startTime: number;
             property: "opacity" | "scale" | "x" | "y" | "rotation" | "height" | "width" | "scaleY" | "scaleX";
         }[];
         locked: boolean;
@@ -1479,15 +1570,22 @@ export declare const CreateSceneDocumentInputSchema: z.ZodObject<{
         color: string;
         borderWidth: number;
         content?: string | undefined;
+        price?: number | undefined;
+        startTime?: number | undefined;
+        endTime?: number | undefined;
+        startPrice?: number | undefined;
+        endPrice?: number | undefined;
+        highPrice?: number | undefined;
+        lowPrice?: number | undefined;
     }[];
     annotations: {
         type: "fvg" | "orderblock" | "liquidity" | "bos" | "mss" | "structure";
         id: string;
         color: string;
-        startCandleIndex: number;
-        endCandleIndex: number;
         highPrice: number;
         lowPrice: number;
+        startCandleIndex: number;
+        endCandleIndex: number;
         label?: string | undefined;
         direction?: "bullish" | "bearish" | undefined;
     }[];
@@ -1505,9 +1603,9 @@ export declare const CreateSceneDocumentInputSchema: z.ZodObject<{
         clips: {
             id: string;
             duration: number;
+            startTime: number;
             trackId: string;
             objectId: string;
-            startTime: number;
             property: "opacity" | "scale" | "x" | "y" | "rotation" | "height" | "width" | "scaleY" | "scaleX";
         }[];
         locked?: boolean | undefined;
@@ -1744,6 +1842,13 @@ export declare const SaveSceneSchema: z.ZodObject<{
             opacity: z.ZodNumber;
             rotation: z.ZodNumber;
             content: z.ZodOptional<z.ZodString>;
+            price: z.ZodOptional<z.ZodNumber>;
+            startTime: z.ZodOptional<z.ZodNumber>;
+            endTime: z.ZodOptional<z.ZodNumber>;
+            startPrice: z.ZodOptional<z.ZodNumber>;
+            endPrice: z.ZodOptional<z.ZodNumber>;
+            highPrice: z.ZodOptional<z.ZodNumber>;
+            lowPrice: z.ZodOptional<z.ZodNumber>;
         }, "strip", z.ZodTypeAny, {
             opacity: number;
             x: number;
@@ -1756,6 +1861,13 @@ export declare const SaveSceneSchema: z.ZodObject<{
             color: string;
             borderWidth: number;
             content?: string | undefined;
+            price?: number | undefined;
+            startTime?: number | undefined;
+            endTime?: number | undefined;
+            startPrice?: number | undefined;
+            endPrice?: number | undefined;
+            highPrice?: number | undefined;
+            lowPrice?: number | undefined;
         }, {
             opacity: number;
             x: number;
@@ -1768,6 +1880,13 @@ export declare const SaveSceneSchema: z.ZodObject<{
             color: string;
             borderWidth: number;
             content?: string | undefined;
+            price?: number | undefined;
+            startTime?: number | undefined;
+            endTime?: number | undefined;
+            startPrice?: number | undefined;
+            endPrice?: number | undefined;
+            highPrice?: number | undefined;
+            lowPrice?: number | undefined;
         }>, "many">;
         annotations: z.ZodArray<z.ZodEffects<z.ZodObject<{
             id: z.ZodString;
@@ -1783,40 +1902,40 @@ export declare const SaveSceneSchema: z.ZodObject<{
             type: "fvg" | "orderblock" | "liquidity" | "bos" | "mss" | "structure";
             id: string;
             color: string;
-            startCandleIndex: number;
-            endCandleIndex: number;
             highPrice: number;
             lowPrice: number;
+            startCandleIndex: number;
+            endCandleIndex: number;
             label?: string | undefined;
             direction?: "bullish" | "bearish" | undefined;
         }, {
             type: "fvg" | "orderblock" | "liquidity" | "bos" | "mss" | "structure";
             id: string;
             color: string;
-            startCandleIndex: number;
-            endCandleIndex: number;
             highPrice: number;
             lowPrice: number;
+            startCandleIndex: number;
+            endCandleIndex: number;
             label?: string | undefined;
             direction?: "bullish" | "bearish" | undefined;
         }>, {
             type: "fvg" | "orderblock" | "liquidity" | "bos" | "mss" | "structure";
             id: string;
             color: string;
-            startCandleIndex: number;
-            endCandleIndex: number;
             highPrice: number;
             lowPrice: number;
+            startCandleIndex: number;
+            endCandleIndex: number;
             label?: string | undefined;
             direction?: "bullish" | "bearish" | undefined;
         }, {
             type: "fvg" | "orderblock" | "liquidity" | "bos" | "mss" | "structure";
             id: string;
             color: string;
-            startCandleIndex: number;
-            endCandleIndex: number;
             highPrice: number;
             lowPrice: number;
+            startCandleIndex: number;
+            endCandleIndex: number;
             label?: string | undefined;
             direction?: "bullish" | "bearish" | undefined;
         }>, "many">;
@@ -1853,16 +1972,16 @@ export declare const SaveSceneSchema: z.ZodObject<{
             }, "strip", z.ZodTypeAny, {
                 id: string;
                 duration: number;
+                startTime: number;
                 trackId: string;
                 objectId: string;
-                startTime: number;
                 property: "opacity" | "scale" | "x" | "y" | "rotation" | "height" | "width" | "scaleY" | "scaleX";
             }, {
                 id: string;
                 duration: number;
+                startTime: number;
                 trackId: string;
                 objectId: string;
-                startTime: number;
                 property: "opacity" | "scale" | "x" | "y" | "rotation" | "height" | "width" | "scaleY" | "scaleX";
             }>, "many">;
             locked: z.ZodDefault<z.ZodBoolean>;
@@ -1874,9 +1993,9 @@ export declare const SaveSceneSchema: z.ZodObject<{
             clips: {
                 id: string;
                 duration: number;
+                startTime: number;
                 trackId: string;
                 objectId: string;
-                startTime: number;
                 property: "opacity" | "scale" | "x" | "y" | "rotation" | "height" | "width" | "scaleY" | "scaleX";
             }[];
             locked: boolean;
@@ -1888,9 +2007,9 @@ export declare const SaveSceneSchema: z.ZodObject<{
             clips: {
                 id: string;
                 duration: number;
+                startTime: number;
                 trackId: string;
                 objectId: string;
-                startTime: number;
                 property: "opacity" | "scale" | "x" | "y" | "rotation" | "height" | "width" | "scaleY" | "scaleX";
             }[];
             locked?: boolean | undefined;
@@ -1958,15 +2077,22 @@ export declare const SaveSceneSchema: z.ZodObject<{
             color: string;
             borderWidth: number;
             content?: string | undefined;
+            price?: number | undefined;
+            startTime?: number | undefined;
+            endTime?: number | undefined;
+            startPrice?: number | undefined;
+            endPrice?: number | undefined;
+            highPrice?: number | undefined;
+            lowPrice?: number | undefined;
         }[];
         annotations: {
             type: "fvg" | "orderblock" | "liquidity" | "bos" | "mss" | "structure";
             id: string;
             color: string;
-            startCandleIndex: number;
-            endCandleIndex: number;
             highPrice: number;
             lowPrice: number;
+            startCandleIndex: number;
+            endCandleIndex: number;
             label?: string | undefined;
             direction?: "bullish" | "bearish" | undefined;
         }[];
@@ -1984,9 +2110,9 @@ export declare const SaveSceneSchema: z.ZodObject<{
             clips: {
                 id: string;
                 duration: number;
+                startTime: number;
                 trackId: string;
                 objectId: string;
-                startTime: number;
                 property: "opacity" | "scale" | "x" | "y" | "rotation" | "height" | "width" | "scaleY" | "scaleX";
             }[];
             locked: boolean;
@@ -2042,15 +2168,22 @@ export declare const SaveSceneSchema: z.ZodObject<{
             color: string;
             borderWidth: number;
             content?: string | undefined;
+            price?: number | undefined;
+            startTime?: number | undefined;
+            endTime?: number | undefined;
+            startPrice?: number | undefined;
+            endPrice?: number | undefined;
+            highPrice?: number | undefined;
+            lowPrice?: number | undefined;
         }[];
         annotations: {
             type: "fvg" | "orderblock" | "liquidity" | "bos" | "mss" | "structure";
             id: string;
             color: string;
-            startCandleIndex: number;
-            endCandleIndex: number;
             highPrice: number;
             lowPrice: number;
+            startCandleIndex: number;
+            endCandleIndex: number;
             label?: string | undefined;
             direction?: "bullish" | "bearish" | undefined;
         }[];
@@ -2068,9 +2201,9 @@ export declare const SaveSceneSchema: z.ZodObject<{
             clips: {
                 id: string;
                 duration: number;
+                startTime: number;
                 trackId: string;
                 objectId: string;
-                startTime: number;
                 property: "opacity" | "scale" | "x" | "y" | "rotation" | "height" | "width" | "scaleY" | "scaleX";
             }[];
             locked?: boolean | undefined;
@@ -2126,15 +2259,22 @@ export declare const SaveSceneSchema: z.ZodObject<{
             color: string;
             borderWidth: number;
             content?: string | undefined;
+            price?: number | undefined;
+            startTime?: number | undefined;
+            endTime?: number | undefined;
+            startPrice?: number | undefined;
+            endPrice?: number | undefined;
+            highPrice?: number | undefined;
+            lowPrice?: number | undefined;
         }[];
         annotations: {
             type: "fvg" | "orderblock" | "liquidity" | "bos" | "mss" | "structure";
             id: string;
             color: string;
-            startCandleIndex: number;
-            endCandleIndex: number;
             highPrice: number;
             lowPrice: number;
+            startCandleIndex: number;
+            endCandleIndex: number;
             label?: string | undefined;
             direction?: "bullish" | "bearish" | undefined;
         }[];
@@ -2152,9 +2292,9 @@ export declare const SaveSceneSchema: z.ZodObject<{
             clips: {
                 id: string;
                 duration: number;
+                startTime: number;
                 trackId: string;
                 objectId: string;
-                startTime: number;
                 property: "opacity" | "scale" | "x" | "y" | "rotation" | "height" | "width" | "scaleY" | "scaleX";
             }[];
             locked: boolean;
@@ -2210,15 +2350,22 @@ export declare const SaveSceneSchema: z.ZodObject<{
             color: string;
             borderWidth: number;
             content?: string | undefined;
+            price?: number | undefined;
+            startTime?: number | undefined;
+            endTime?: number | undefined;
+            startPrice?: number | undefined;
+            endPrice?: number | undefined;
+            highPrice?: number | undefined;
+            lowPrice?: number | undefined;
         }[];
         annotations: {
             type: "fvg" | "orderblock" | "liquidity" | "bos" | "mss" | "structure";
             id: string;
             color: string;
-            startCandleIndex: number;
-            endCandleIndex: number;
             highPrice: number;
             lowPrice: number;
+            startCandleIndex: number;
+            endCandleIndex: number;
             label?: string | undefined;
             direction?: "bullish" | "bearish" | undefined;
         }[];
@@ -2236,9 +2383,9 @@ export declare const SaveSceneSchema: z.ZodObject<{
             clips: {
                 id: string;
                 duration: number;
+                startTime: number;
                 trackId: string;
                 objectId: string;
-                startTime: number;
                 property: "opacity" | "scale" | "x" | "y" | "rotation" | "height" | "width" | "scaleY" | "scaleX";
             }[];
             locked?: boolean | undefined;
@@ -2294,15 +2441,22 @@ export declare const SaveSceneSchema: z.ZodObject<{
             color: string;
             borderWidth: number;
             content?: string | undefined;
+            price?: number | undefined;
+            startTime?: number | undefined;
+            endTime?: number | undefined;
+            startPrice?: number | undefined;
+            endPrice?: number | undefined;
+            highPrice?: number | undefined;
+            lowPrice?: number | undefined;
         }[];
         annotations: {
             type: "fvg" | "orderblock" | "liquidity" | "bos" | "mss" | "structure";
             id: string;
             color: string;
-            startCandleIndex: number;
-            endCandleIndex: number;
             highPrice: number;
             lowPrice: number;
+            startCandleIndex: number;
+            endCandleIndex: number;
             label?: string | undefined;
             direction?: "bullish" | "bearish" | undefined;
         }[];
@@ -2320,9 +2474,9 @@ export declare const SaveSceneSchema: z.ZodObject<{
             clips: {
                 id: string;
                 duration: number;
+                startTime: number;
                 trackId: string;
                 objectId: string;
-                startTime: number;
                 property: "opacity" | "scale" | "x" | "y" | "rotation" | "height" | "width" | "scaleY" | "scaleX";
             }[];
             locked: boolean;
@@ -2378,15 +2532,22 @@ export declare const SaveSceneSchema: z.ZodObject<{
             color: string;
             borderWidth: number;
             content?: string | undefined;
+            price?: number | undefined;
+            startTime?: number | undefined;
+            endTime?: number | undefined;
+            startPrice?: number | undefined;
+            endPrice?: number | undefined;
+            highPrice?: number | undefined;
+            lowPrice?: number | undefined;
         }[];
         annotations: {
             type: "fvg" | "orderblock" | "liquidity" | "bos" | "mss" | "structure";
             id: string;
             color: string;
-            startCandleIndex: number;
-            endCandleIndex: number;
             highPrice: number;
             lowPrice: number;
+            startCandleIndex: number;
+            endCandleIndex: number;
             label?: string | undefined;
             direction?: "bullish" | "bearish" | undefined;
         }[];
@@ -2404,9 +2565,9 @@ export declare const SaveSceneSchema: z.ZodObject<{
             clips: {
                 id: string;
                 duration: number;
+                startTime: number;
                 trackId: string;
                 objectId: string;
-                startTime: number;
                 property: "opacity" | "scale" | "x" | "y" | "rotation" | "height" | "width" | "scaleY" | "scaleX";
             }[];
             locked?: boolean | undefined;
@@ -2465,15 +2626,22 @@ export declare const SaveSceneSchema: z.ZodObject<{
             color: string;
             borderWidth: number;
             content?: string | undefined;
+            price?: number | undefined;
+            startTime?: number | undefined;
+            endTime?: number | undefined;
+            startPrice?: number | undefined;
+            endPrice?: number | undefined;
+            highPrice?: number | undefined;
+            lowPrice?: number | undefined;
         }[];
         annotations: {
             type: "fvg" | "orderblock" | "liquidity" | "bos" | "mss" | "structure";
             id: string;
             color: string;
-            startCandleIndex: number;
-            endCandleIndex: number;
             highPrice: number;
             lowPrice: number;
+            startCandleIndex: number;
+            endCandleIndex: number;
             label?: string | undefined;
             direction?: "bullish" | "bearish" | undefined;
         }[];
@@ -2491,9 +2659,9 @@ export declare const SaveSceneSchema: z.ZodObject<{
             clips: {
                 id: string;
                 duration: number;
+                startTime: number;
                 trackId: string;
                 objectId: string;
-                startTime: number;
                 property: "opacity" | "scale" | "x" | "y" | "rotation" | "height" | "width" | "scaleY" | "scaleX";
             }[];
             locked: boolean;
@@ -2552,15 +2720,22 @@ export declare const SaveSceneSchema: z.ZodObject<{
             color: string;
             borderWidth: number;
             content?: string | undefined;
+            price?: number | undefined;
+            startTime?: number | undefined;
+            endTime?: number | undefined;
+            startPrice?: number | undefined;
+            endPrice?: number | undefined;
+            highPrice?: number | undefined;
+            lowPrice?: number | undefined;
         }[];
         annotations: {
             type: "fvg" | "orderblock" | "liquidity" | "bos" | "mss" | "structure";
             id: string;
             color: string;
-            startCandleIndex: number;
-            endCandleIndex: number;
             highPrice: number;
             lowPrice: number;
+            startCandleIndex: number;
+            endCandleIndex: number;
             label?: string | undefined;
             direction?: "bullish" | "bearish" | undefined;
         }[];
@@ -2578,9 +2753,9 @@ export declare const SaveSceneSchema: z.ZodObject<{
             clips: {
                 id: string;
                 duration: number;
+                startTime: number;
                 trackId: string;
                 objectId: string;
-                startTime: number;
                 property: "opacity" | "scale" | "x" | "y" | "rotation" | "height" | "width" | "scaleY" | "scaleX";
             }[];
             locked?: boolean | undefined;

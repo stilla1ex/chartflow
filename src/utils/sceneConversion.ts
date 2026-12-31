@@ -52,6 +52,7 @@ export function sceneToProject(scene: SceneDocumentType, projectData: ProjectDat
         // Attach candles
         if (scene.candles.length > 0) {
           track.candles = scene.candles.map(c => ({
+            ...c,
             id: c.id,
             timestamp: c.start,
             open: c.open,
@@ -69,6 +70,7 @@ export function sceneToProject(scene: SceneDocumentType, projectData: ProjectDat
         // Attach drawings
         if (scene.drawings.length > 0) {
           track.drawings = scene.drawings.map(d => ({
+            source: d,
             id: d.id,
             type: (d.type === 'hline' ? 'horizontal-line' : d.type === 'vline' ? 'vertical-line' : d.type === 'fib' ? 'fibonacci' : d.type) as 'trendline' | 'horizontal-line' | 'vertical-line' | 'rectangle' | 'arrow' | 'path' | 'text' | 'fibonacci',
             points: [
@@ -135,20 +137,26 @@ export function projectToScene(project: Project, projectId: string, sceneId: str
     duration: project.settings.duration,
     candles: project.tracks
       .flatMap((t) => (t.candles ? t.candles : []))
-      .map((c) => ({
-        id: c.id,
-        open: c.open,
-        high: c.high,
-        low: c.low,
-        close: c.close,
-        start: c.timestamp || Date.now(),
-        duration: 60000,
-        colors: { wick: '#E0E0E0', body: '#1A1A1A' },
-      })),
+      .map((c) => {
+        const saved = c as typeof c & { duration?: number; colors?: { wick: string; body: string } };
+        return {
+          id: c.id,
+          open: c.open,
+          high: c.high,
+          low: c.low,
+          close: c.close,
+          start: c.timestamp ?? 0,
+          duration: saved.duration ?? 600,
+          colors: saved.colors ?? { wick: '#E0E0E0', body: '#1A1A1A' },
+        };
+      }),
     drawings: project.tracks
       .flatMap((t) => (t.drawings ? t.drawings : []))
       .filter(d => d)
       .map((d) => {
+        const { source } = d as typeof d & { source?: SceneDocumentType['drawings'][number] };
+        if (source) return source;
+
         // Convert from project format back to scene format
         let sceneType: 'trendline' | 'hline' | 'vline' | 'rectangle' | 'arrow' | 'circle' | 'path' | 'text' | 'fib' | 'wave';
         if (d.type === 'horizontal-line') {

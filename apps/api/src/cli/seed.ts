@@ -18,7 +18,7 @@ import { eq } from 'drizzle-orm';
 
 // Mock projects from dashboard (6 projects) - EXACT SPECIFICATIONS
 const mockProjects = [
-  { title: 'EUR/USD Liquidity Sweep & MSS Breakdown', ratio: '9:16' as const, duration: 12000, fps: 30, tags: ['forex', 'eurusd', 'liquidity'] },
+  { title: 'EUR/USD Liquidity Sweep & MSS Breakdown', ratio: '9:16' as const, duration: 10800, fps: 30, tags: ['forex', 'eurusd', 'liquidity'] },
   { title: 'XAUUSD BOS Continuation', ratio: '9:16' as const, duration: 15000, fps: 60, tags: ['gold', 'xauusd', 'bos'] },
   { title: 'London Session FVG Setup', ratio: '16:9' as const, duration: 24000, fps: 30, tags: ['london', 'fvg', 'session'] },
   { title: 'GBP/JPY Order Block Mitigation', ratio: '9:16' as const, duration: 10000, fps: 30, tags: ['forex', 'gbpjpy', 'orderblock'] },
@@ -123,84 +123,94 @@ function getMinimalSceneDocument(ratio: '16:9' | '9:16' | '1:1' | '4:5' = '16:9'
 }
 
 /**
- * Generate EUR/USD annotations matching the screenshot:
- * - Buy-side Liquidity (BSL) line (dashed, top)
- * - MSS (Market Structure Shift) line (dashed, middle)
- * - Liquidity Sweep arrow and label
- * - Short Position zone (red rectangle)
- * - FVG (Fair Value Gap) box
+ * Generate EUR/USD annotations per specification:
+ * - BSL line 1.08920, candles 8-15 (times 4800-9000)
+ * - MSS line 1.08740, candles 13-17 (times 7800-10200)
+ * - FVG box 1.08747-1.08793, candles 15-18 (times 8400-10800)
+ * - Short zone red 1.08740-1.08920, candles 15-18 (times 8400-10800)
+ * - Short zone green 1.08500-1.08740, candles 15-18 (times 8400-10800)
+ * - Sweep arrow from candle 12 at 1.08650 to candle 14 at 1.08780
+ * 
+ * Note: Candle numbers in spec are 1-indexed, but our indices are 0-indexed
+ * Candle 8 in spec = index 7, start time = 7*600 = 4200ms
  */
 function generateEURUSDAnnotations() {
   const drawings = [
-    // Buy-side Liquidity (BSL) - horizontal dashed line at top
+    // BSL (Buy-side Liquidity) line at 1.08920, candles 8-15
     {
       id: crypto.randomUUID(),
       type: 'hline' as const,
-      x: 0,
-      y: 100,
-      width: 1080,
-      height: 2,
-      color: '#10B981', // green/cyan
+      price: 1.08920,
+      startTime: 7 * 600, // Candle 8 (0-indexed: 7)
+      endTime: 15 * 600, // Candle 15 (0-indexed: 14) end
+      color: '#10B981', // green
       borderWidth: 2,
       opacity: 0.8,
-      rotation: 0,
-      content: 'Buy-side Liquidity (BSL)',
+      content: 'BSL',
     },
-    // MSS (Market Structure Shift) - horizontal dashed line in middle
+    // MSS line at 1.08740, candles 13-17
     {
       id: crypto.randomUUID(),
       type: 'hline' as const,
-      x: 0,
-      y: 850,
-      width: 1080,
-      height: 2,
-      color: '#10B981', // green/cyan
+      price: 1.08740,
+      startTime: 12 * 600, // Candle 13 (0-indexed: 12)
+      endTime: 17 * 600, // Candle 17 (0-indexed: 16) end
+      color: '#10B981', // green
       borderWidth: 2,
       opacity: 0.8,
-      rotation: 0,
-      content: 'MSS (Market Structure Shift)',
+      content: 'MSS',
     },
-    // Short Position zone - red rectangle
+    // FVG box 1.08747-1.08793, candles 15-18
     {
       id: crypto.randomUUID(),
       type: 'rectangle' as const,
-      x: 400,
-      y: 650,
-      width: 500,
-      height: 200,
-      color: '#EF4444', // red
-      borderWidth: 1,
-      opacity: 0.2,
-      rotation: 0,
-      content: 'Short Position',
-    },
-    // Liquidity Sweep arrow - diagonal line pointing down
-    {
-      id: crypto.randomUUID(),
-      type: 'arrow' as const,
-      x: 150,
-      y: 300,
-      width: 200,
-      height: 250,
-      color: '#F472B6', // pink
-      borderWidth: 3,
-      opacity: 0.9,
-      rotation: 45,
-      content: 'Liquidity Sweep',
-    },
-    // FVG (Fair Value Gap) box - small pink box
-    {
-      id: crypto.randomUUID(),
-      type: 'rectangle' as const,
-      x: 650,
-      y: 760,
-      width: 180,
-      height: 80,
+      startTime: 14 * 600, // Candle 15 (0-indexed: 14)
+      endTime: 18 * 600, // Candle 18 (0-indexed: 17) end
+      highPrice: 1.08793,
+      lowPrice: 1.08747,
       color: '#F472B6', // pink
       borderWidth: 2,
       opacity: 0.3,
-      rotation: 0,
-      content: 'FVG (Fair Value Gap)',
+      content: 'FVG',
+    },
+    // Short zone - red layer 1.08740-1.08920, candles 15-18
+    {
+      id: crypto.randomUUID(),
+      type: 'rectangle' as const,
+      startTime: 14 * 600, // Candle 15
+      endTime: 18 * 600, // Candle 18 end
+      highPrice: 1.08920,
+      lowPrice: 1.08740,
+      color: '#EF4444', // red
+      borderWidth: 1,
+      opacity: 0.2,
+      content: 'Short',
+    },
+    // Short zone - green layer 1.08500-1.08740, candles 15-18
+    {
+      id: crypto.randomUUID(),
+      type: 'rectangle' as const,
+      startTime: 14 * 600, // Candle 15
+      endTime: 18 * 600, // Candle 18 end
+      highPrice: 1.08740,
+      lowPrice: 1.08500,
+      color: '#26A69A', // green
+      borderWidth: 1,
+      opacity: 0.2,
+      content: '',
+    },
+    // Sweep arrow from candle 12 at 1.08650 to candle 14 at 1.08780
+    {
+      id: crypto.randomUUID(),
+      type: 'arrow' as const,
+      startTime: 11 * 600, // Candle 12 (0-indexed: 11)
+      endTime: 13 * 600, // Candle 14 (0-indexed: 13)
+      startPrice: 1.08650,
+      endPrice: 1.08780,
+      color: '#F472B6', // pink
+      borderWidth: 3,
+      opacity: 0.9,
+      content: 'Sweep',
     },
   ];
 
@@ -216,37 +226,41 @@ function yPixelToPrice(y: number): number {
 }
 
 /**
- * Generate 18 EUR/USD candles with realistic price action.
- * Data format: [x, openY, closeY, highY, lowY] pixels.
- * Converts Y to price, generates OHLC values.
+ * Generate 18 EUR/USD candles with exact specification.
+ * Data format: [openY, closeY, highY, lowY] per candle.
+ * Price formula: price = 1.09100 - (y - 26) / 30000, 5 decimals
+ * Timing: candle i (from 0): start = i*600 ms, duration = 600 ms
+ * Colors: Up candles #26A69A, down candles #EF4444
  */
 function generateEURUSDCandles() {
+  // Exact specification: [openY, closeY, highY, lowY]
   const candleData = [
-    { x: 100, openY: 500, closeY: 480, highY: 510, lowY: 470 },
-    { x: 200, openY: 480, closeY: 490, highY: 495, lowY: 475 },
-    { x: 300, openY: 490, closeY: 470, highY: 500, lowY: 460 },
-    { x: 400, openY: 470, closeY: 450, highY: 480, lowY: 440 },
-    { x: 500, openY: 450, closeY: 460, highY: 470, lowY: 445 },
-    { x: 600, openY: 460, closeY: 440, highY: 465, lowY: 430 },
-    { x: 700, openY: 440, closeY: 430, highY: 445, lowY: 420 },
-    { x: 800, openY: 430, closeY: 420, highY: 435, lowY: 410 },
-    { x: 900, openY: 420, closeY: 435, highY: 440, lowY: 415 },
-    { x: 1000, openY: 435, closeY: 445, highY: 450, lowY: 430 },
-    { x: 1100, openY: 445, closeY: 460, highY: 470, lowY: 440 },
-    { x: 1200, openY: 460, closeY: 450, highY: 465, lowY: 445 },
-    { x: 1300, openY: 450, closeY: 470, highY: 480, lowY: 445 },
-    { x: 1400, openY: 470, closeY: 485, highY: 495, lowY: 465 },
-    { x: 1500, openY: 485, closeY: 475, highY: 490, lowY: 470 },
-    { x: 1600, openY: 475, closeY: 490, highY: 500, lowY: 470 },
-    { x: 1700, openY: 490, closeY: 505, highY: 515, lowY: 485 },
-    { x: 1800, openY: 505, closeY: 495, highY: 510, lowY: 490 },
+    [168, 163, 158, 172],
+    [166, 150, 146, 170],
+    [150, 163, 145, 168],
+    [163, 155, 150, 166],
+    [156, 140, 136, 160],
+    [142, 122, 118, 148],
+    [124, 108, 103, 128],
+    [110, 98, 92, 114],
+    [97, 108, 92, 112],
+    [106, 116, 80, 122],
+    [116, 108, 102, 120],
+    [110, 128, 104, 134],
+    [126, 110, 104, 135],
+    [112, 98, 92, 116],
+    [99, 113, 80, 118],
+    [112, 138, 106, 144],
+    [138, 162, 132, 168],
+    [160, 172, 154, 184],
   ];
 
-  return candleData.map((data, index) => {
-    const open = yPixelToPrice(data.openY);
-    const close = yPixelToPrice(data.closeY);
-    const high = yPixelToPrice(data.highY);
-    const low = yPixelToPrice(data.lowY);
+  return candleData.map(([openY, closeY, highY, lowY], index) => {
+    const open = yPixelToPrice(openY);
+    const close = yPixelToPrice(closeY);
+    const high = yPixelToPrice(highY);
+    const low = yPixelToPrice(lowY);
+    const bullish = close >= open;
 
     return {
       id: `candle-${index + 1}`,
@@ -254,9 +268,12 @@ function generateEURUSDCandles() {
       high: parseFloat(high.toFixed(5)),
       low: parseFloat(low.toFixed(5)),
       close: parseFloat(close.toFixed(5)),
-      start: index * 1000, // 1 second per candle
-      duration: 1000,
-      colors: { wick: '#E0E0E0', body: '#1A1A1A' },
+      start: index * 600, // 600ms per candle
+      duration: 600,
+      colors: { 
+        wick: bullish ? '#26A69A' : '#EF4444', 
+        body: bullish ? '#26A69A' : '#EF4444' 
+      },
     };
   });
 }
@@ -338,7 +355,7 @@ async function seed() {
         if (project.title === 'EUR/USD Liquidity Sweep & MSS Breakdown' && 
             existingProject.version === 0 &&
             (existingProject.scene as any).candles.length === 0) {
-          logger.info(`  🔄 Seeding EUR/USD project: 1080x1920 (9:16), 18 candles, 5 drawings...`);
+          logger.info(`  🔄 Seeding EUR/USD project: 1080x1920 (9:16), 18 candles, 6 drawings...`);
           
           const { drawings, annotations } = generateEURUSDAnnotations();
           
@@ -347,7 +364,7 @@ async function seed() {
             ...(existingProject.scene as any),
             canvas: { width: 1080, height: 1920, aspectRatio: '9:16' as const },
             fps: 30,
-            duration: 12000, // 12 seconds
+            duration: 10800, // 18 candles * 600ms = 10.8 seconds
             candles: generateEURUSDCandles(),
             drawings,
             annotations,
@@ -372,12 +389,12 @@ async function seed() {
             .set({
               scene: updatedScene,
               ratio: '9:16',
-              duration: 12000,
+              duration: 10800,
               version: 0, // Keep version 0 since this is initial seed data
             })
             .where(eq(schema.projects.id, existingProject.id));
 
-          logger.success(`  ✅ EUR/USD seeded: 1080x1920, 18 candles, 5 drawings, 5 tracks`);
+          logger.success(`  ✅ EUR/USD seeded: 1080x1920, 18 candles, 6 drawings, 5 tracks`);
         }
         continue;
       }

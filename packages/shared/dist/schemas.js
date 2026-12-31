@@ -132,6 +132,14 @@ const DrawingSchema = z.object({
     opacity: z.number().min(0).max(1),
     rotation: z.number().finite(),
     content: z.string().optional(),
+    // Optional price/time coordinates for CanvasStage rendering
+    price: z.number().finite().optional(),
+    startTime: z.number().int().nonnegative().optional(),
+    endTime: z.number().int().nonnegative().optional(),
+    startPrice: z.number().finite().optional(),
+    endPrice: z.number().finite().optional(),
+    highPrice: z.number().finite().optional(),
+    lowPrice: z.number().finite().optional(),
 });
 // Annotation (trading annotation)
 const AnnotationSchema = z.object({

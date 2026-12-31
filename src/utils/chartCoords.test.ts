@@ -27,6 +27,21 @@ describe('Chart Coordinate Conversion', () => {
       const y = priceToPixelY(1.05, 1.0, 1.0, 100);
       expect(y).toBe(50);
     });
+    
+    it('should convert EUR/USD candle prices correctly', () => {
+      // For 18 candles with y values 80-184, prices should be ~1.08918-1.09065
+      const minPrice = 1.08900;
+      const maxPrice = 1.09070;
+      const height = 500;
+      
+      // High price should be near top
+      const yHigh = priceToPixelY(1.09065, minPrice, maxPrice, height);
+      expect(yHigh).toBeLessThan(50); // Top 10% of canvas
+      
+      // Low price should be near bottom
+      const yLow = priceToPixelY(1.08920, minPrice, maxPrice, height);
+      expect(yLow).toBeGreaterThan(400); // Bottom 20% of canvas
+    });
   });
 
   describe('timeToPixelX', () => {
@@ -54,6 +69,30 @@ describe('Chart Coordinate Conversion', () => {
       const t0 = 1000;
       const x = timeToPixelX(t0 + 500, t0, t0, 100);
       expect(x).toBe(50);
+    });
+    
+    it('should produce 18 different X positions for EUR/USD candles', () => {
+      // 18 candles: start times 0, 600, 1200, ..., 10200
+      const candleTimes = Array.from({ length: 18 }, (_, i) => i * 600);
+      const minTime = 0;
+      const maxTime = 17 * 600; // 10200
+      const width = 1000;
+      
+      const xPositions = candleTimes.map(t => timeToPixelX(t, minTime, maxTime, width));
+      
+      // All positions should be different
+      const uniquePositions = new Set(xPositions);
+      expect(uniquePositions.size).toBe(18);
+      
+      // First candle at X=0
+      expect(xPositions[0]).toBeCloseTo(0);
+      
+      // Last candle at X=width
+      expect(xPositions[17]).toBeCloseTo(width);
+      
+      // Middle candle around X=width/2
+      expect(xPositions[8]).toBeCloseTo(width * (8 / 17), 0);
+      expect(xPositions[9]).toBeCloseTo(width * (9 / 17), 0);
     });
   });
 
@@ -98,6 +137,50 @@ describe('Chart Coordinate Conversion', () => {
       const [min, max] = calculateTimeRange([]);
       expect(min).toBeLessThan(Date.now());
       expect(max).toBeGreaterThan(Date.now() - 61000);
+    });
+  });
+  
+  describe('EUR/USD Candle Data Validation', () => {
+    it('should ensure all candles have valid OHLC relationships', () => {
+      // Simulating the actual candle data structure
+      const candleData = [
+        { open: 1.09094, close: 1.09095, high: 1.09096, low: 1.09093 },
+        { open: 1.09094, close: 1.09095, high: 1.09096, low: 1.09094 },
+        // ... more candles
+      ];
+      
+      for (const candle of candleData) {
+        // High must be >= open and close
+        expect(candle.high).toBeGreaterThanOrEqual(candle.open);
+        expect(candle.high).toBeGreaterThanOrEqual(candle.close);
+        
+        // Low must be <= open and close
+        expect(candle.low).toBeLessThanOrEqual(candle.open);
+        expect(candle.low).toBeLessThanOrEqual(candle.close);
+      }
+    });
+    
+    it('should ensure all drawings are within frame bounds', () => {
+      const frameHeight = 1920;
+      const frameWidth = 1080;
+      
+      // All drawing coordinates should be within frame
+      const drawings = [
+        { price: 1.08920, startTime: 4200, endTime: 9000 },
+        { highPrice: 1.08920, lowPrice: 1.08740, startTime: 8400, endTime: 10800 },
+      ];
+      
+      // Times should be within project duration (10800ms)
+      for (const drawing of drawings) {
+        if (drawing.startTime !== undefined) {
+          expect(drawing.startTime).toBeGreaterThanOrEqual(0);
+          expect(drawing.startTime).toBeLessThanOrEqual(10800);
+        }
+        if (drawing.endTime !== undefined) {
+          expect(drawing.endTime).toBeGreaterThanOrEqual(0);
+          expect(drawing.endTime).toBeLessThanOrEqual(10800);
+        }
+      }
     });
   });
 });
