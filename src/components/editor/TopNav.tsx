@@ -123,32 +123,68 @@ const styles = `
     display: flex;
     align-items: center;
     flex-shrink: 0;
-    gap: 4px;
+    gap: 6px;
   }
 
   .topnav-icon-btn {
-    width: 32px;
-    height: 32px;
+    width: 34px;
+    height: 34px;
     display: flex;
     align-items: center;
     justify-content: center;
     background: transparent;
-    border: none;
+    border: 1px solid transparent;
     cursor: pointer;
     color: #9FA8B3;
-    transition: color 150ms ease;
-    border-radius: 6px;
+    transition: all 150ms ease;
+    border-radius: 7px;
+    position: relative;
   }
 
-  .topnav-icon-btn:hover { color: #E6E8EB; }
+  .topnav-icon-btn:hover {
+    color: #E6E8EB;
+    background: #1A212B;
+    border-color: #2A343F;
+  }
+
+  .topnav-icon-btn.has-notification::after {
+    content: '';
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 6px;
+    height: 6px;
+    background: #EF4444;
+    border-radius: 50%;
+    border: 1.5px solid #141C25;
+  }
+
+  .topnav-avatar-btn {
+    width: 34px;
+    height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: all 150ms ease;
+    border-radius: 50%;
+    padding: 0;
+    position: relative;
+  }
+
+  .topnav-avatar-btn:hover {
+    border-color: #2A343F;
+    box-shadow: 0 0 0 3px rgba(42, 52, 63, 0.3);
+  }
 
   .topnav-avatar {
-    width: 30px;
-    height: 30px;
+    width: 32px;
+    height: 32px;
     border-radius: 50%;
     object-fit: cover;
-    cursor: pointer;
-    margin: 0 2px;
+    display: block;
   }
 `;
 
@@ -183,10 +219,14 @@ export function TopNav({ activeTab, onTabChange, onSettingsClick }: TopNavProps)
 
         {/* Right */}
         <div className="topnav-right">
-          <button className="topnav-icon-btn"><Bell size={17} strokeWidth={1.5} /></button>
-          <img src="https://i.pravatar.cc/32?img=1" alt="User" width={30} height={30} className="topnav-avatar" />
-          <button className="topnav-icon-btn" onClick={onSettingsClick}>
-            <Settings size={17} strokeWidth={1.5} />
+          <button className="topnav-icon-btn has-notification" title="Notifications">
+            <Bell size={19} strokeWidth={1.5} />
+          </button>
+          <button className="topnav-avatar-btn" title="Profile">
+            <img src="https://i.pravatar.cc/32?img=1" alt="User" className="topnav-avatar" />
+          </button>
+          <button className="topnav-icon-btn" onClick={onSettingsClick} title="Settings">
+            <Settings size={19} strokeWidth={1.5} />
           </button>
         </div>
       </div>

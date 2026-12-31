@@ -53,7 +53,7 @@ export function ChartFlowEditor() {
             <DashboardView onOpenEditor={handleOpenEditor} />
           )}
           {activeTab === 'Animation Editor' && (
-            <AnimationEditorLayout hideTopBar />
+            <AnimationEditorLayout />
           )}
           {activeTab === 'Templates' && (
             <TemplatesView onOpenEditor={handleOpenEditor} />

@@ -124,6 +124,6 @@ export function EditorProjectPageClient({ projectId }: { projectId: string }) {
   }
 
   return (
-    <AnimationEditorLayout hideTopBar={false} />
+    <AnimationEditorLayout />
   );
 }

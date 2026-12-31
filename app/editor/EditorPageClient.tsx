@@ -79,5 +79,5 @@ export function EditorPageClient() {
     );
   }
 
-  return <AnimationEditorLayout hideTopBar={false} />;
+  return <AnimationEditorLayout />;
 }
