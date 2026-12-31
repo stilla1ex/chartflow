@@ -16,14 +16,9 @@ import { initDb, closeDb, getDb, schema } from '../db/client';
 import { logger } from '../utils/logger';
 import { eq } from 'drizzle-orm';
 
-// Mock projects from dashboard (6 projects) - EXACT SPECIFICATIONS
+// Mock projects from dashboard - ONLY EUR/USD (other demo projects removed)
 const mockProjects = [
   { title: 'EUR/USD Liquidity Sweep & MSS Breakdown', ratio: '9:16' as const, duration: 10800, fps: 30, tags: ['forex', 'eurusd', 'liquidity'] },
-  { title: 'XAUUSD BOS Continuation', ratio: '9:16' as const, duration: 15000, fps: 60, tags: ['gold', 'xauusd', 'bos'] },
-  { title: 'London Session FVG Setup', ratio: '16:9' as const, duration: 24000, fps: 30, tags: ['london', 'fvg', 'session'] },
-  { title: 'GBP/JPY Order Block Mitigation', ratio: '9:16' as const, duration: 10000, fps: 30, tags: ['forex', 'gbpjpy', 'orderblock'] },
-  { title: 'BTC/USD Liquidity Grab & Reversal', ratio: '9:16' as const, duration: 18000, fps: 30, tags: ['crypto', 'btcusd', 'liquidity'] },
-  { title: 'EUR/GBP CHOCH & Multi-Timeframe', ratio: '16:9' as const, duration: 30000, fps: 60, tags: ['forex', 'eurgbp', 'choch'] },
 ];
 
 // Built-in templates (8 templates, all have workspaceId = null)
@@ -518,7 +513,7 @@ async function seed() {
 
     // ========== SUMMARY ==========
     logger.success('\n========== PHASE 3 SEED SUMMARY ==========');
-    logger.info(`Projects created: ${projectsCreated}/6`);
+    logger.info(`Projects created: ${projectsCreated}/1`);
     logger.info(`Built-in templates created: ${builtInTemplatesCreated}/8`);
     logger.info(`Built-in patterns created: ${builtInPatternsCreated}/20 (5 per category × 4)`);
     logger.info(`Settings: 1 (default settings for user)`);
