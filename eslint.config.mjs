@@ -13,6 +13,13 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
   ]),
+  // Disable Next.js-specific rules for non-Next.js packages
+  {
+    files: ["apps/api/**/*.ts", "apps/api/**/*.tsx", "packages/**/*.ts", "packages/**/*.tsx"],
+    rules: {
+      "no-html-link-for-pages": "off",
+    },
+  },
 ]);
 
 export default eslintConfig;

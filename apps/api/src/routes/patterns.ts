@@ -1,13 +1,12 @@
 import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { eq, and, or, ilike, isNull, desc, asc } from 'drizzle-orm';
-import { z } from 'zod';
 import {
   CreatePatternSchema,
   UpdatePatternSchema,
   ListPatternsSchema,
   InsertPatternIntoProjectSchema,
 } from '@chartflow/shared';
-import { getDb, getDbFromRequest, schema } from '../db/client';
+import { getDbFromRequest, schema } from '../db/client';
 import { ValidationError, NotFoundError, ConflictError, AuthenticationError } from '../utils/errors';
 import { logger } from '../utils/logger';
 import { generateRequestId } from '../utils/logger';
@@ -26,7 +25,10 @@ async function getAuthContext(request: FastifyRequest, reply: FastifyReply) {
   const session = await db.query.sessions.findFirst({
     where: eq(schema.sessions.id, sessionId),
     with: { user: true, workspace: true },
-  } as any) as any;
+  }) as (typeof schema.sessions.$inferSelect & {
+    user: typeof schema.users.$inferSelect;
+    workspace: typeof schema.workspaces.$inferSelect;
+  }) | undefined;
 
   if (!session || session.expiresAt < new Date()) {
     reply.clearCookie(SESSION_COOKIE_NAME, { path: '/' });
@@ -48,7 +50,7 @@ export async function setupPatternRoutes(app: FastifyInstance) {
       const db = getDbFromRequest(request);
 
       // Build query conditions
-      let conditions: any[] = [and(isNull(schema.patterns.deletedAt))];
+      const conditions: ReturnType<typeof and>[] = [and(isNull(schema.patterns.deletedAt))];
 
       // Filter by workspace (include built-in if requested)
       if (params.includeBuiltIn) {
@@ -238,13 +240,13 @@ export async function setupPatternRoutes(app: FastifyInstance) {
       
       // Handle Zod validation errors
       if (error instanceof Error && error.name === 'ZodError') {
-        const zodError = error as any;
-        logger.warn('Validation error', { requestId, errors: zodError.errors });
+        const zodError = error as { errors?: unknown[] };
+        logger.warn('Validation error', { requestId });
         return reply.status(400).send({
           error: 'VALIDATION_ERROR',
           message: 'Invalid request data',
-          details: zodError.errors,
-        });
+          details: JSON.stringify(zodError.errors || []),
+        } as any);
       }
       
       if (error instanceof ValidationError) {
@@ -301,7 +303,7 @@ export async function setupPatternRoutes(app: FastifyInstance) {
             and(
               eq(schema.patterns.workspaceId, workspaceId),
               eq(schema.patterns.name, body.name),
-              eq(schema.patterns.category, (pattern[0] as any).category),
+              eq(schema.patterns.category, pattern[0].category),
               isNull(schema.patterns.deletedAt)
             )
           )
@@ -312,7 +314,7 @@ export async function setupPatternRoutes(app: FastifyInstance) {
         }
       }
 
-      const updateData: any = {
+      const updateData: Record<string, unknown> = {
         updatedAt: new Date(),
       };
       if (body.name !== undefined) updateData.name = body.name;
@@ -418,12 +420,13 @@ export async function setupPatternRoutes(app: FastifyInstance) {
       const { category } = request.params as { category: string };
       
       // Validate category is a valid enum value
-      const validCategories = ['Market Structure', 'Liquidity Concepts', 'Imbalances & Zones', 'Advanced Setups'];
-      if (!validCategories.includes(category)) {
+      const validCategories = ['Market Structure', 'Liquidity Concepts', 'Imbalances & Zones', 'Advanced Setups'] as const;
+      if (!validCategories.includes(category as any)) {
         throw new ValidationError('Invalid category');
       }
+      const typedCategory = category as typeof validCategories[number];
 
-      const queryObj = request.query as Record<string, any>;
+      const queryObj = request.query as Record<string, unknown>;
       const params = ListPatternsSchema.parse({
         ...queryObj,
         category,
@@ -432,10 +435,10 @@ export async function setupPatternRoutes(app: FastifyInstance) {
       const db = getDbFromRequest(request);
 
       // Build query conditions
-      let conditions: any[] = [
+      const conditions: ReturnType<typeof and>[] = [
         and(
           isNull(schema.patterns.deletedAt),
-          eq(schema.patterns.category, category as any)
+          eq(schema.patterns.category, typedCategory),
         ),
       ];
 

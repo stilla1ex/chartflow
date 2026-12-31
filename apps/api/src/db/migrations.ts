@@ -41,7 +41,7 @@ export async function runMigrations(pool: Pool) {
     
     // Get list of already-executed migrations
     const executed = await getMigrations(pool);
-    const executedNames = new Set(executed.map((m: any) => m.name));
+    const executedNames = new Set(executed.map((m) => m.name));
     
     // Define migrations in order
     const migrations = [
@@ -67,7 +67,7 @@ export async function runMigrations(pool: Pool) {
         // Record this migration as executed
         await recordMigration(pool, migration.name);
         console.log(`✅ Applied: ${migration.name}`);
-      } catch (error: any) {
+      } catch (error) {
         console.error(`❌ Migration failed: ${migration.name}`);
         throw error;
       }
@@ -96,8 +96,9 @@ export async function rollbackMigration(pool: Pool, name: string) {
     // Remove from migrations table
     await pool.query('DELETE FROM _migrations WHERE name = $1', [name]);
     console.log(`✅ Rolled back: ${name}`);
-  } catch (error: any) {
-    console.error(`❌ Rollback failed: ${name}`, error.message);
+  } catch (error) {
+    const rollbackError = error as { message?: string };
+    console.error(`❌ Rollback failed: ${name}`, rollbackError.message);
     throw error;
   }
 }

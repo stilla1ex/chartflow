@@ -16,7 +16,7 @@ export function getDb(): NodePgDatabase<typeof schema> {
 }
 
 // Helper to get db from request (for use in routes)
-export function getDbFromRequest(request: any): NodePgDatabase<typeof schema> {
+export function getDbFromRequest(request: { db: NodePgDatabase<typeof schema> }): NodePgDatabase<typeof schema> {
   if (!request.db) {
     throw new Error('Database not available on request. appFactory should have set it via onRequest hook.');
   }
@@ -42,12 +42,13 @@ export async function initDb() {
       // Try to create the chartflow database
       await adminPool.query('CREATE DATABASE chartflow;');
       console.log('✅ Created database: chartflow');
-    } catch (error: any) {
-      if (error.code === '42P04') {
+    } catch (error) {
+      const pgError = error as { code?: string; message?: string };
+      if (pgError.code === '42P04') {
         // Database already exists, that's fine
         console.log('ℹ️  Database chartflow already exists');
       } else {
-        console.warn('⚠️  Could not create database:', error.message);
+        console.warn('⚠️  Could not create database:', pgError.message);
       }
     }
     

@@ -1,13 +1,12 @@
 import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { eq, and, or, ilike, isNull, desc, asc } from 'drizzle-orm';
-import { z } from 'zod';
 import {
   CreateTemplateSchema,
   UpdateTemplateSchema,
   ListTemplatesSchema,
   SaveProjectAsTemplateSchema,
 } from '@chartflow/shared';
-import { getDb, getDbFromRequest, schema } from '../db/client';
+import { getDbFromRequest, schema } from '../db/client';
 import { ValidationError, NotFoundError, ConflictError, AuthenticationError } from '../utils/errors';
 import { logger } from '../utils/logger';
 import { generateRequestId } from '../utils/logger';
@@ -26,7 +25,10 @@ async function getAuthContext(request: FastifyRequest, reply: FastifyReply) {
   const session = await db.query.sessions.findFirst({
     where: eq(schema.sessions.id, sessionId),
     with: { user: true, workspace: true },
-  } as any) as any;
+  }) as (typeof schema.sessions.$inferSelect & {
+    user: typeof schema.users.$inferSelect;
+    workspace: typeof schema.workspaces.$inferSelect;
+  }) | undefined;
 
   if (!session || session.expiresAt < new Date()) {
     reply.clearCookie(SESSION_COOKIE_NAME, { path: '/' });
@@ -48,7 +50,7 @@ export async function setupTemplateRoutes(app: FastifyInstance) {
       const db = getDbFromRequest(request);
 
       // Build query conditions
-      let conditions: any[] = [and(isNull(schema.templates.deletedAt))];
+      const conditions: ReturnType<typeof and>[] = [and(isNull(schema.templates.deletedAt))];
 
       // Filter by workspace (include built-in if requested)
       if (params.includeBuiltIn) {
@@ -238,13 +240,13 @@ export async function setupTemplateRoutes(app: FastifyInstance) {
       
       // Handle Zod validation errors
       if (error instanceof Error && error.name === 'ZodError') {
-        const zodError = error as any;
-        logger.warn('Validation error', { requestId, errors: zodError.errors });
+        const zodError = error as { errors?: unknown[] };
+        logger.warn('Validation error', { requestId });
         return reply.status(400).send({
           error: 'VALIDATION_ERROR',
           message: 'Invalid request data',
-          details: zodError.errors,
-        });
+          details: JSON.stringify(zodError.errors || []),
+        } as any);
       }
       
       if (error instanceof ValidationError) {
@@ -311,7 +313,7 @@ export async function setupTemplateRoutes(app: FastifyInstance) {
         }
       }
 
-      const updateData: any = {
+      const updateData: Record<string, unknown> = {
         updatedAt: new Date(),
       };
       if (body.name !== undefined) updateData.name = body.name;
@@ -462,11 +464,11 @@ export async function setupTemplateRoutes(app: FastifyInstance) {
           workspaceId: body.makePublic ? null : workspaceId,
           name: body.templateName,
           description: body.description,
-          ratio: (project[0] as any).ratio,
-          duration: (project[0] as any).duration,
-          fps: (project[0] as any).fps,
+          ratio: project[0].ratio,
+          duration: project[0].duration,
+          fps: project[0].fps,
           tags: body.tags,
-          scene: (project[0] as any).scene,
+          scene: project[0].scene,
           createdByUserId: userId,
           isBuiltIn: false,
         })
@@ -541,11 +543,11 @@ export async function setupTemplateRoutes(app: FastifyInstance) {
         .values({
           workspaceId,
           title: projectTitle.trim(),
-          ratio: (template[0] as any).ratio,
-          duration: (template[0] as any).duration,
-          fps: (template[0] as any).fps,
-          tags: (template[0] as any).tags,
-          scene: (template[0] as any).scene,
+          ratio: template[0].ratio,
+          duration: template[0].duration,
+          fps: template[0].fps,
+          tags: template[0].tags,
+          scene: template[0].scene,
         })
         .returning();
 
@@ -558,19 +560,19 @@ export async function setupTemplateRoutes(app: FastifyInstance) {
     } catch (error) {
       logger.error(`[${requestId}] Failed to create project from template`, error);
       
+      if (error instanceof ValidationError) {
+        return reply.status(400).send({ error: 'Validation Error', message: error.message });
+      }
+      
       // Handle Zod validation errors
       if (error instanceof Error && error.name === 'ZodError') {
-        const zodError = error as any;
-        logger.warn('Validation error', { requestId, errors: zodError.errors });
+        const zodError = error as { errors?: unknown[] };
+        logger.warn('Validation error', { requestId });
         return reply.status(400).send({
           error: 'VALIDATION_ERROR',
           message: 'Invalid request data',
           details: zodError.errors,
         });
-      }
-      
-      if (error instanceof ValidationError) {
-        return reply.status(400).send({ error: 'Validation Error', message: error.message });
       }
       if (error instanceof AuthenticationError) {
         return reply.status(401).send({ error: 'Unauthorized', message: error.message });

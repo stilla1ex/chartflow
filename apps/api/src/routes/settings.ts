@@ -1,12 +1,12 @@
 import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
-import { eq, and, isNull } from 'drizzle-orm';
+import { eq, and } from 'drizzle-orm';
 import { z } from 'zod';
 import {
-  SettingsSchema,
   UpdateSettingsSchema,
+  SettingsSchema,
 } from '@chartflow/shared';
-import { getDb, getDbFromRequest, schema } from '../db/client';
-import { ValidationError, NotFoundError, AuthenticationError } from '../utils/errors';
+import { getDbFromRequest, schema } from '../db/client';
+import { ValidationError, AuthenticationError } from '../utils/errors';
 import { logger } from '../utils/logger';
 import { generateRequestId } from '../utils/logger';
 
@@ -24,7 +24,10 @@ async function getAuthContext(request: FastifyRequest, reply: FastifyReply) {
   const session = await db.query.sessions.findFirst({
     where: eq(schema.sessions.id, sessionId),
     with: { user: true, workspace: true },
-  } as any) as any;
+  }) as (typeof schema.sessions.$inferSelect & {
+    user: typeof schema.users.$inferSelect;
+    workspace: typeof schema.workspaces.$inferSelect;
+  }) | undefined;
 
   if (!session || session.expiresAt < new Date()) {
     reply.clearCookie(SESSION_COOKIE_NAME, { path: '/' });
@@ -165,13 +168,13 @@ export async function setupSettingsRoutes(app: FastifyInstance) {
       
       // Handle Zod validation errors
       if (error instanceof Error && error.name === 'ZodError') {
-        const zodError = error as any;
-        logger.warn('Validation error', { requestId, errors: zodError.errors });
+        const zodError = error as { errors?: unknown[] };
+        logger.warn('Validation error', { requestId });
         return reply.status(400).send({
           error: 'VALIDATION_ERROR',
           message: 'Invalid request data',
-          details: zodError.errors,
-        });
+          details: JSON.stringify(zodError.errors || []),
+        } as any);
       }
       
       if (error instanceof ValidationError) {
@@ -248,13 +251,13 @@ export async function setupSettingsRoutes(app: FastifyInstance) {
       
       // Handle Zod validation errors
       if (error instanceof Error && error.name === 'ZodError') {
-        const zodError = error as any;
-        logger.warn('Validation error', { requestId, errors: zodError.errors });
+        const zodError = error as { errors?: unknown[] };
+        logger.warn('Validation error', { requestId });
         return reply.status(400).send({
           error: 'VALIDATION_ERROR',
           message: 'Invalid request data',
-          details: zodError.errors,
-        });
+          details: JSON.stringify(zodError.errors || []),
+        } as any);
       }
       
       if (error instanceof ValidationError) {
@@ -450,7 +453,7 @@ export async function setupSettingsRoutes(app: FastifyInstance) {
     
     try {
       const { userId, workspaceId } = await getAuthContext(request, reply);
-      const { preferences } = request.body as { preferences?: Record<string, any> };
+      const { preferences } = request.body as { preferences?: Record<string, unknown> };
 
       if (!preferences || typeof preferences !== 'object') {
         throw new ValidationError('Preferences must be an object');
@@ -474,7 +477,7 @@ export async function setupSettingsRoutes(app: FastifyInstance) {
 
       if (existing.length > 0) {
         // Merge with existing preferences
-        const currentPrefs = (existing[0] as any).preferences || {};
+        const currentPrefs = (existing[0].preferences || {}) as Record<string, unknown>;
         const merged = { ...currentPrefs, ...preferences };
         
         settings = await db

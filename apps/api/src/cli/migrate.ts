@@ -1,6 +1,5 @@
 import { fileURLToPath } from 'url';
 import { dirname, resolve } from 'path';
-import { fileURLToPath } from 'url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -44,8 +43,9 @@ async function main() {
     try {
       await adminPool.query('CREATE DATABASE chartflow;');
       logger.success('Created database: chartflow');
-    } catch (error: any) {
-      if (error.code !== '42P04') {
+    } catch (error) {
+      const pgError = error as { code?: string };
+      if (pgError.code !== '42P04') {
         throw error;
       }
       logger.info('Database chartflow already exists');

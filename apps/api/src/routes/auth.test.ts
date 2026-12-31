@@ -1,7 +1,9 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
 import { FastifyInstance } from 'fastify';
+import { drizzle } from 'drizzle-orm/node-postgres';
 import { createApp } from '../appFactory';
 import { getTestDb } from '../../tests/setup';
+import * as schema from '../db/schema';
 
 let app: FastifyInstance;
 
@@ -9,7 +11,8 @@ describe('Auth Routes', () => {
   beforeAll(async () => {
     // Setup Fastify app with test database
     const pool = await getTestDb();
-    app = await createApp(pool);
+    const db = drizzle(pool, { schema });
+    app = await createApp(db);
   });
   
   afterAll(async () => {

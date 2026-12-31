@@ -28,12 +28,13 @@ async function runMigrations() {
       try {
         await pool.query(statement);
         console.log('✅', statement.substring(0, 50) + '...');
-      } catch (error: any) {
+      } catch (error) {
         // Some errors are OK (like trying to create a type that already exists)
-        if (error.code === '42P07' || error.code === '42710') {
+        const pgError = error as { code?: string };
+        if (pgError.code === '42P07' || pgError.code === '42710') {
           console.log('ℹ️  Already exists:', statement.substring(0, 50) + '...');
         } else {
-          console.error('❌', error.message);
+          console.error('❌', pgError instanceof Error ? pgError.message : String(pgError));
         }
       }
     }

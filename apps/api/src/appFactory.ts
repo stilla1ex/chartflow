@@ -32,9 +32,6 @@ export async function createApp(db: NodePgDatabase<typeof schema>): Promise<Fast
     logger: false, // We use custom logging
   });
 
-  // Decorate request with database instance
-  app.decorateRequest('db', null);
-  
   // Hook to set db on each request
   app.addHook('onRequest', async (request: FastifyRequest) => {
     request.db = db;
@@ -58,7 +55,7 @@ export async function createApp(db: NodePgDatabase<typeof schema>): Promise<Fast
   await setupSettingsRoutes(app);
 
   // Error handler with proper status codes
-  app.setErrorHandler((error: any, request, reply) => {
+  app.setErrorHandler((error: Error & { code?: string; statusCode?: number }, request, reply) => {
     // Handle Fastify's UnsupportedMediaTypeError for missing Content-Type on POST/PUT/PATCH
     if (error.code === 'FST_ERR_CTP_INVALID_MEDIA_TYPE') {
       logger.warn(`[${request.id}] Invalid or missing Content-Type: ${request.method} ${request.url}`);

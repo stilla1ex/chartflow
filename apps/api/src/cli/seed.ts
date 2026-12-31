@@ -1,6 +1,5 @@
 import { fileURLToPath } from 'url';
 import { dirname, resolve } from 'path';
-import { fileURLToPath } from 'url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -127,8 +126,8 @@ async function seed() {
 
     // Find user by email
     const user = await db.query.users.findFirst({
-      where: (users: any, { eq }: any) => eq(users.email, targetEmail),
-    } as any);
+      where: (users, { eq }) => eq(users.email, targetEmail),
+    }) as typeof schema.users.$inferSelect | undefined;
 
     if (!user) {
       logger.error(`User not found: ${targetEmail}. Please create account first.`);
@@ -151,8 +150,8 @@ async function seed() {
 
     const workspaceId = workspaceMembers[0].workspaceId;
     const workspace = await db.query.workspaces.findFirst({
-      where: (workspaces: any, { eq }: any) => eq(workspaces.id, workspaceId),
-    } as any);
+      where: (workspaces, { eq }) => eq(workspaces.id, workspaceId),
+    }) as typeof schema.workspaces.$inferSelect | undefined;
 
     if (!workspace) {
       logger.error(`Workspace not found`);
@@ -170,13 +169,13 @@ async function seed() {
     logger.info('Seeding dashboard projects...');
     for (const project of mockProjects) {
       const existingProject = await db.query.projects.findFirst({
-        where: (projects: any, { eq, and, isNull }: any) =>
+        where: (projects, { eq, and, isNull }) =>
           and(
             eq(projects.workspaceId, workspaceId),
             eq(projects.title, project.title),
             isNull(projects.deletedAt)
           ),
-      } as any);
+      }) as typeof schema.projects.$inferSelect | undefined;
 
       if (existingProject) {
         logger.info(`  Project already exists: ${project.title}`);
@@ -205,13 +204,13 @@ async function seed() {
     logger.info('Seeding built-in templates...');
     for (const template of builtInTemplates) {
       const existingTemplate = await db.query.templates.findFirst({
-        where: (templates: any, { eq, and, isNull }: any) =>
+        where: (templates, { eq, and, isNull }) =>
           and(
             isNull(templates.workspaceId),
             eq(templates.name, template.name),
             isNull(templates.deletedAt)
           ),
-      } as any);
+      }) as typeof schema.templates.$inferSelect | undefined;
 
       if (existingTemplate) {
         logger.info(`  Template already exists: ${template.name}`);
@@ -243,14 +242,14 @@ async function seed() {
     for (const [category, patterns] of Object.entries(builtInPatterns)) {
       for (const pattern of patterns) {
         const existingPattern = await db.query.patterns.findFirst({
-          where: (patterns: any, { eq, and, isNull }: any) =>
+          where: (patterns: any, { eq, and, isNull }: Record<string, any>) =>
             and(
               isNull(patterns.workspaceId),
               eq(patterns.name, pattern.name),
               eq(patterns.category, category),
               isNull(patterns.deletedAt)
             ),
-        } as any);
+        }) as typeof schema.patterns.$inferSelect | undefined;
 
         if (existingPattern) {
           logger.info(`  Pattern already exists: ${pattern.name} (${category})`);
@@ -262,7 +261,7 @@ async function seed() {
           .values({
             workspaceId: null,
             name: pattern.name,
-            category: category as any,
+            category: category as typeof schema.patterns.$inferSelect['category'],
             content: { type: category, name: pattern.name },
             tags: [],
             createdByUserId: null,
@@ -278,12 +277,12 @@ async function seed() {
     // ========== SEED USER SETTINGS ==========
     logger.info('Seeding user settings...');
     const existingSettings = await db.query.settings.findFirst({
-      where: (settings: any, { eq, and }: any) =>
+      where: (settings, { eq, and }) =>
         and(
           eq(settings.userId, user.id),
           eq(settings.workspaceId, workspaceId)
         ),
-    } as any);
+    }) as typeof schema.settings.$inferSelect | undefined;
 
     if (!existingSettings) {
       const defaults = getDefaultSettings();

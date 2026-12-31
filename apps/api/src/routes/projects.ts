@@ -1,5 +1,5 @@
 import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
-import { eq, and, or, ilike, isNull, desc, asc } from 'drizzle-orm';
+import { eq, and, ilike, isNull, desc, asc } from 'drizzle-orm';
 import { z } from 'zod';
 import {
   CreateProjectSchema,
@@ -7,10 +7,9 @@ import {
   ListProjectsSchema,
   SaveSceneSchema,
   SceneDocumentSchema,
-  CreateSceneDocumentInputSchema,
 } from '@chartflow/shared';
-import { getDb, getDbFromRequest, schema } from '../db/client';
-import { ValidationError, NotFoundError, ConflictError, AuthenticationError } from '../utils/errors';
+import { getDbFromRequest, schema } from '../db/client';
+import { ValidationError, NotFoundError, AuthenticationError } from '../utils/errors';
 import { logger } from '../utils/logger';
 import { generateRequestId } from '../utils/logger';
 
@@ -28,14 +27,17 @@ async function getAuthContext(request: FastifyRequest, reply: FastifyReply) {
   const session = await db.query.sessions.findFirst({
     where: eq(schema.sessions.id, sessionId),
     with: { user: true, workspace: true },
-  } as any) as any;
+  }) as (typeof schema.sessions.$inferSelect & {
+    user: typeof schema.users.$inferSelect;
+    workspace: typeof schema.workspaces.$inferSelect;
+  }) | undefined;
 
   if (!session || session.expiresAt < new Date()) {
     reply.clearCookie(SESSION_COOKIE_NAME, { path: '/' });
     throw new AuthenticationError('Session expired');
   }
 
-  return { session, userId: session.userId, workspaceId: session.workspaceId };
+  return { userId: session.userId, workspaceId: session.workspaceId };
 }
 
 export async function setupProjectRoutes(app: FastifyInstance) {
@@ -44,13 +46,13 @@ export async function setupProjectRoutes(app: FastifyInstance) {
     const requestId = generateRequestId();
     
     try {
-      const { session, workspaceId } = await getAuthContext(request, reply);
+      const { workspaceId } = await getAuthContext(request, reply);
       const params = ListProjectsSchema.parse(request.query);
       
       const db = getDbFromRequest(request);
       
       // Build where clause
-      let whereConditions = [
+      const whereConditions = [
         eq(schema.projects.workspaceId, workspaceId),
         isNull(schema.projects.deletedAt),
       ];
@@ -102,7 +104,7 @@ export async function setupProjectRoutes(app: FastifyInstance) {
       const countResult = await db
         .select({ count: schema.projects.id })
         .from(schema.projects)
-        .where(and(...whereConditions)) as any;
+        .where(and(...whereConditions));
       
       const total = countResult.length;
 
@@ -140,7 +142,7 @@ export async function setupProjectRoutes(app: FastifyInstance) {
     const requestId = generateRequestId();
     
     try {
-      const { session, workspaceId } = await getAuthContext(request, reply);
+      const { workspaceId } = await getAuthContext(request, reply);
       const input = CreateProjectSchema.parse(request.body);
       
       const db = getDbFromRequest(request);
@@ -213,7 +215,7 @@ export async function setupProjectRoutes(app: FastifyInstance) {
     const requestId = generateRequestId();
     
     try {
-      const { session, workspaceId } = await getAuthContext(request, reply);
+      const { workspaceId } = await getAuthContext(request, reply);
       const { id } = request.params;
       
       const db = getDbFromRequest(request);
@@ -223,7 +225,7 @@ export async function setupProjectRoutes(app: FastifyInstance) {
           eq(schema.projects.workspaceId, workspaceId),
           isNull(schema.projects.deletedAt)
         ),
-      } as any);
+      }) as typeof schema.projects.$inferSelect | undefined;
 
       if (!project) {
         throw new NotFoundError('Project not found');
@@ -255,7 +257,7 @@ export async function setupProjectRoutes(app: FastifyInstance) {
     const requestId = generateRequestId();
     
     try {
-      const { session, workspaceId } = await getAuthContext(request, reply);
+      const { workspaceId } = await getAuthContext(request, reply);
       const { id } = request.params;
       const input = UpdateProjectSchema.parse(request.body);
       
@@ -268,7 +270,7 @@ export async function setupProjectRoutes(app: FastifyInstance) {
           eq(schema.projects.workspaceId, workspaceId),
           isNull(schema.projects.deletedAt)
         ),
-      } as any);
+      }) as typeof schema.projects.$inferSelect | undefined;
 
       if (!existing) {
         throw new NotFoundError('Project not found');
@@ -310,7 +312,7 @@ export async function setupProjectRoutes(app: FastifyInstance) {
     const requestId = generateRequestId();
     
     try {
-      const { session, workspaceId } = await getAuthContext(request, reply);
+      const { workspaceId } = await getAuthContext(request, reply);
       const { id } = request.params;
       
       // Validate project ID format
@@ -329,7 +331,7 @@ export async function setupProjectRoutes(app: FastifyInstance) {
           eq(schema.projects.workspaceId, workspaceId),
           isNull(schema.projects.deletedAt)
         ),
-      } as any);
+      }) as typeof schema.projects.$inferSelect | undefined;
 
       if (!existing) {
         return reply.status(404).send({
@@ -342,12 +344,12 @@ export async function setupProjectRoutes(app: FastifyInstance) {
         .insert(schema.projects)
         .values({
           workspaceId,
-          title: `${(existing as any).title} (Copy)`,
-          ratio: (existing as any).ratio,
-          duration: (existing as any).duration,
-          fps: (existing as any).fps,
-          tags: (existing as any).tags,
-          scene: (existing as any).scene,
+          title: `${existing.title} (Copy)`,
+          ratio: existing.ratio,
+          duration: existing.duration,
+          fps: existing.fps,
+          tags: existing.tags,
+          scene: existing.scene,
           version: 0,
         })
         .returning();
@@ -372,7 +374,7 @@ export async function setupProjectRoutes(app: FastifyInstance) {
     const requestId = generateRequestId();
     
     try {
-      const { session, workspaceId } = await getAuthContext(request, reply);
+      const { workspaceId } = await getAuthContext(request, reply);
       const { id } = request.params;
       
       const db = getDbFromRequest(request);
@@ -383,7 +385,7 @@ export async function setupProjectRoutes(app: FastifyInstance) {
           eq(schema.projects.workspaceId, workspaceId),
           isNull(schema.projects.deletedAt)
         ),
-      } as any);
+      }) as typeof schema.projects.$inferSelect | undefined;
 
       if (!existing) {
         throw new NotFoundError('Project not found');
@@ -417,7 +419,7 @@ export async function setupProjectRoutes(app: FastifyInstance) {
     const requestId = generateRequestId();
     
     try {
-      const { session, workspaceId } = await getAuthContext(request, reply);
+      const { workspaceId } = await getAuthContext(request, reply);
       const { id } = request.params;
       
       const db = getDbFromRequest(request);
@@ -427,7 +429,7 @@ export async function setupProjectRoutes(app: FastifyInstance) {
           eq(schema.projects.id, id),
           eq(schema.projects.workspaceId, workspaceId)
         ),
-      } as any);
+      }) as typeof schema.projects.$inferSelect | undefined;
 
       if (!existing || !existing.deletedAt) {
         throw new NotFoundError('Project not found or not deleted');
@@ -461,7 +463,7 @@ export async function setupProjectRoutes(app: FastifyInstance) {
     const requestId = generateRequestId();
     
     try {
-      const { session, workspaceId } = await getAuthContext(request, reply);
+      const { workspaceId } = await getAuthContext(request, reply);
       const { id } = request.params;
       const input = SaveSceneSchema.parse(request.body);
       
@@ -473,7 +475,7 @@ export async function setupProjectRoutes(app: FastifyInstance) {
           eq(schema.projects.workspaceId, workspaceId),
           isNull(schema.projects.deletedAt)
         ),
-      } as any);
+      }) as typeof schema.projects.$inferSelect | undefined;
 
       if (!existing) {
         throw new NotFoundError('Project not found');
@@ -543,17 +545,17 @@ export async function setupProjectRoutes(app: FastifyInstance) {
   });
 
   // Insert pattern into project
-  app.post('/api/projects/:projectId/patterns', async (request: FastifyRequest, reply: FastifyReply) => {
+  app.post<{ Params: { projectId: string } }>('/api/projects/:projectId/patterns', async (request: FastifyRequest<{ Params: { projectId: string } }>, reply: FastifyReply) => {
     const requestId = generateRequestId();
 
     try {
       const { projectId } = request.params;
-      const { session, workspaceId } = await getAuthContext(request, reply);
+      const { workspaceId } = await getAuthContext(request, reply);
       const body = z.object({
         pattern: z.object({
           name: z.string(),
-          category: z.string(),
-          content: z.any(),
+          category: z.enum(['Market Structure', 'Liquidity Concepts', 'Imbalances & Zones', 'Advanced Setups']),
+          content: z.record(z.unknown()),
         }),
         position: z.object({
           x: z.number(),
@@ -570,7 +572,7 @@ export async function setupProjectRoutes(app: FastifyInstance) {
           eq(schema.projects.workspaceId, workspaceId),
           isNull(schema.projects.deletedAt)
         ),
-      } as any) as typeof schema.projects.$inferSelect | undefined;
+      }) as typeof schema.projects.$inferSelect | undefined;
 
       if (!project) {
         throw new NotFoundError('Project not found');
@@ -581,7 +583,7 @@ export async function setupProjectRoutes(app: FastifyInstance) {
         .insert(schema.patterns)
         .values({
           name: body.pattern.name,
-          category: body.pattern.category as any,
+          category: body.pattern.category,
           workspaceId,
           content: body.pattern.content,
         })
@@ -591,10 +593,7 @@ export async function setupProjectRoutes(app: FastifyInstance) {
 
       return reply.status(201).send({
         success: true,
-        data: {
-          id: pattern.id,
-          ...pattern,
-        },
+        data: pattern,
       });
     } catch (error) {
       if (error instanceof ValidationError || error instanceof NotFoundError) {

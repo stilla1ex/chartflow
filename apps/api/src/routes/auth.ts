@@ -1,12 +1,12 @@
 import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
-import { eq, and } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { 
   SignUpSchema, 
   SignInSchema, 
   ForgotPasswordSchema, 
   ResetPasswordSchema 
 } from '@chartflow/shared';
-import { getDb, getDbFromRequest, schema } from '../db/client';
+import { getDbFromRequest, schema } from '../db/client';
 import { 
   hashPassword, 
   verifyPassword, 
@@ -18,7 +18,6 @@ import {
   ValidationError, 
   ConflictError, 
   AuthenticationError,
-  NotFoundError,
 } from '../utils/errors';
 import { logger } from '../utils/logger';
 import { generateRequestId } from '../utils/logger';
@@ -40,7 +39,7 @@ export async function setupAuthRoutes(app: FastifyInstance) {
       // Check if user exists
       const existingUser = await db.query.users.findFirst({
         where: eq(schema.users.email, input.email),
-      } as any) as typeof schema.users.$inferSelect | undefined;
+      }) as typeof schema.users.$inferSelect | undefined;
       
       if (existingUser) {
         logger.warn('Duplicate email', { requestId, email: input.email });
@@ -116,13 +115,13 @@ export async function setupAuthRoutes(app: FastifyInstance) {
       
       // Handle Zod validation errors
       if (error instanceof Error && error.name === 'ZodError') {
-        const zodError = error as any;
-        logger.warn('Validation error', { requestId, errors: zodError.errors });
+        const zodError = error as { errors?: unknown[] };
+        logger.warn('Validation error', { requestId });
         return reply.status(400).send({
           error: 'VALIDATION_ERROR',
           message: 'Invalid request data',
-          details: zodError.errors,
-        });
+          details: JSON.stringify(zodError.errors || []),
+        } as any);
       }
       
       logger.error('Signup failed', error, { requestId });
@@ -146,7 +145,7 @@ export async function setupAuthRoutes(app: FastifyInstance) {
       // Find user
       const user = await db.query.users.findFirst({
         where: eq(schema.users.email, input.email),
-      } as any) as typeof schema.users.$inferSelect | undefined;
+      }) as typeof schema.users.$inferSelect | undefined;
       
       if (!user || !user.passwordHash) {
         logger.warn('Invalid credentials', { requestId, email: input.email });
@@ -163,7 +162,7 @@ export async function setupAuthRoutes(app: FastifyInstance) {
       // Get user's default workspace (first workspace as owner/member)
       const member = await db.query.workspaceMembers.findFirst({
         where: eq(schema.workspaceMembers.userId, user.id),
-      } as any) as typeof schema.workspaceMembers.$inferSelect | undefined;
+      }) as typeof schema.workspaceMembers.$inferSelect | undefined;
       
       if (!member) {
         logger.error('User without workspace', undefined, { requestId, userId: user.id });
@@ -184,7 +183,7 @@ export async function setupAuthRoutes(app: FastifyInstance) {
       // Get workspace
       const workspace = await db.query.workspaces.findFirst({
         where: eq(schema.workspaces.id, member.workspaceId),
-      } as any) as typeof schema.workspaces.$inferSelect | undefined;
+      }) as typeof schema.workspaces.$inferSelect | undefined;
       
       logger.success('User signed in', { requestId, userId: user.id });
       
@@ -217,13 +216,13 @@ export async function setupAuthRoutes(app: FastifyInstance) {
       
       // Handle Zod validation errors
       if (error instanceof Error && error.name === 'ZodError') {
-        const zodError = error as any;
-        logger.warn('Validation error', { requestId, errors: zodError.errors });
+        const zodError = error as { errors?: unknown[] };
+        logger.warn('Validation error', { requestId });
         return reply.status(400).send({
           error: 'VALIDATION_ERROR',
           message: 'Invalid request data',
-          details: zodError.errors,
-        });
+          details: JSON.stringify(zodError.errors || []),
+        } as any);
       }
       
       logger.error('Signin failed', error, { requestId });
@@ -282,7 +281,7 @@ export async function setupAuthRoutes(app: FastifyInstance) {
           user: true,
           workspace: true,
         },
-      } as any) as (typeof schema.sessions.$inferSelect & { user: typeof schema.users.$inferSelect, workspace: typeof schema.workspaces.$inferSelect }) | undefined;
+      }) as (typeof schema.sessions.$inferSelect & { user: typeof schema.users.$inferSelect, workspace: typeof schema.workspaces.$inferSelect }) | undefined;
       
       if (!session || session.expiresAt < new Date()) {
         reply.clearCookie(SESSION_COOKIE_NAME, { path: '/' });
@@ -333,7 +332,7 @@ export async function setupAuthRoutes(app: FastifyInstance) {
       // Find user
       const user = await db.query.users.findFirst({
         where: eq(schema.users.email, input.email),
-      } as any) as typeof schema.users.$inferSelect | undefined;
+      }) as typeof schema.users.$inferSelect | undefined;
       
       if (!user) {
         // Don't reveal if email exists or not for security
@@ -375,13 +374,13 @@ export async function setupAuthRoutes(app: FastifyInstance) {
       
       // Handle Zod validation errors
       if (error instanceof Error && error.name === 'ZodError') {
-        const zodError = error as any;
-        logger.warn('Validation error', { requestId, errors: zodError.errors });
+        const zodError = error as { errors?: unknown[] };
+        logger.warn('Validation error', { requestId });
         return reply.status(400).send({
           error: 'VALIDATION_ERROR',
           message: 'Invalid request data',
-          details: zodError.errors,
-        });
+          details: JSON.stringify(zodError.errors || []),
+        } as any);
       }
       
       logger.error('Forgot password failed', error, { requestId });
@@ -406,7 +405,7 @@ export async function setupAuthRoutes(app: FastifyInstance) {
       const resetToken = await db.query.passwordResetTokens.findFirst({
         where: eq(schema.passwordResetTokens.token, input.token),
         with: { user: true },
-      } as any) as (typeof schema.passwordResetTokens.$inferSelect & { user: typeof schema.users.$inferSelect }) | undefined;
+      }) as (typeof schema.passwordResetTokens.$inferSelect & { user: typeof schema.users.$inferSelect }) | undefined;
       
       if (!resetToken || resetToken.expiresAt < new Date()) {
         logger.warn('Invalid or expired reset token', { requestId });
@@ -439,13 +438,13 @@ export async function setupAuthRoutes(app: FastifyInstance) {
       
       // Handle Zod validation errors
       if (error instanceof Error && error.name === 'ZodError') {
-        const zodError = error as any;
-        logger.warn('Validation error', { requestId, errors: zodError.errors });
+        const zodError = error as { errors?: unknown[] };
+        logger.warn('Validation error', { requestId });
         return reply.status(400).send({
           error: 'VALIDATION_ERROR',
           message: 'Invalid request data',
-          details: zodError.errors,
-        });
+          details: JSON.stringify(zodError.errors || []),
+        } as any);
       }
       
       logger.error('Reset password failed', error, { requestId });
