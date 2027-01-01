@@ -70,7 +70,7 @@ function ChartSVG({ candles, drawings, width, height, viewWidth, viewHeight, sel
       <svg viewBox={`0 0 ${viewWidth} ${viewHeight}`} style={{ width: '100%', height: '100%', display: 'block' }}>
         <rect width={viewWidth} height={viewHeight} fill="#0C0F17" />
         <text x={viewWidth / 2} y={viewHeight / 2} textAnchor="middle" fill="#77818B" fontSize="12">
-          No candles loaded
+          Add your first candle
         </text>
       </svg>
     );

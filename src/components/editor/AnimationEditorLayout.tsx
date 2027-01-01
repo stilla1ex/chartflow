@@ -228,6 +228,15 @@ const css = `
     filter: brightness(1.05);
   }
 
+  .ae-projectbar-btn-export:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .ae-projectbar-btn-export:disabled:hover {
+    filter: brightness(1);
+  }
+
   .ae-projectbar-right-icons {
     display: flex;
     align-items: center;
@@ -439,7 +448,7 @@ export function AnimationEditorLayout({ rightSlot }: { rightSlot?: React.ReactNo
                   <Play size={13} />
                   Preview
                 </button>
-                <button className="ae-projectbar-btn ae-projectbar-btn-export">
+                <button className="ae-projectbar-btn ae-projectbar-btn-export" disabled title="Coming soon">
                   <ArrowUp size={13} />
                   Export Video
                 </button>

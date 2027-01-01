@@ -114,32 +114,32 @@ const TOOL_GROUPS = [
   {
     id: 'selection',
     tools: [
-      { id: 'Select/Move', label: 'Select/Move' },
-      { id: 'Candlestick Builder', label: 'Candlestick Builder' },
-      { id: 'Group Candle Generator', label: 'Group Candle Generator' },
+      { id: 'Select/Move', label: 'Select/Move', status: 'ready' },
+      { id: 'Candlestick Builder', label: 'Candlestick Builder', status: 'ready' },
+      { id: 'Group Candle Generator', label: 'Group Candle Generator', status: 'coming-soon' },
     ],
   },
   {
     id: 'drawing',
     tools: [
-      { id: 'Trendline', label: 'Trendline' },
-      { id: 'Horizontal Line', label: 'Horizontal Line' },
-      { id: 'Rectangle & Zones', label: 'Rectangle & Zones' },
-      { id: 'Arrow', label: 'Arrow' },
-      { id: 'Path', label: 'Path' },
-      { id: 'Text', label: 'Text' },
-      { id: 'Fibonacci', label: 'Fibonacci' },
-      { id: 'Long/Short Position', label: 'Long/Short Position' },
+      { id: 'Trendline', label: 'Trendline', status: 'coming-soon' },
+      { id: 'Horizontal Line', label: 'Horizontal Line', status: 'coming-soon' },
+      { id: 'Rectangle & Zones', label: 'Rectangle & Zones', status: 'coming-soon' },
+      { id: 'Arrow', label: 'Arrow', status: 'coming-soon' },
+      { id: 'Path', label: 'Path', status: 'coming-soon' },
+      { id: 'Text', label: 'Text', status: 'coming-soon' },
+      { id: 'Fibonacci', label: 'Fibonacci', status: 'coming-soon' },
+      { id: 'Long/Short Position', label: 'Long/Short Position', status: 'coming-soon' },
     ],
   },
   {
     id: 'annotations',
     tools: [
-      { id: 'Structure Annotations', label: 'Structure Annotations' },
-      { id: 'Liquidity Sweeps', label: 'Liquidity Sweeps' },
-      { id: 'Fair Value Gap (FVG)', label: 'Fair Value Gap (FVG)' },
-      { id: 'Order Block (OB)', label: 'Order Block (OB)' },
-      { id: 'Camera Focus / Spotlight', label: 'Camera Focus / Spotlight' },
+      { id: 'Structure Annotations', label: 'Structure Annotations', status: 'coming-soon' },
+      { id: 'Liquidity Sweeps', label: 'Liquidity Sweeps', status: 'coming-soon' },
+      { id: 'Fair Value Gap (FVG)', label: 'Fair Value Gap (FVG)', status: 'coming-soon' },
+      { id: 'Order Block (OB)', label: 'Order Block (OB)', status: 'coming-soon' },
+      { id: 'Camera Focus / Spotlight', label: 'Camera Focus / Spotlight', status: 'coming-soon' },
     ],
   },
 ];
@@ -200,9 +200,24 @@ const styles = `
     line-height: 1.4;
   }
 
-  .toolbar-item:hover:not(.active) {
-    background-color: #242E3D;
+  .toolbar-item:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .toolbar-item:disabled:hover {
+    background-color: transparent;
+    color: #7C8FA3;
+  }
+
+  .toolbar-status-badge {
+    font-size: 10px;
     color: #9BA5B8;
+    margin-left: auto;
+    padding: 2px 6px;
+    background-color: rgba(155, 165, 184, 0.1);
+    border-radius: 3px;
+    white-space: nowrap;
   }
 
   .toolbar-item.active {
@@ -250,11 +265,13 @@ export function LeftToolbar({
               <button
                 key={tool.id}
                 className={`toolbar-item ${activeTool === tool.id ? 'active' : ''}`}
-                onClick={() => handleToolClick(tool.id)}
-                title={tool.label}
+                onClick={() => tool.status === 'ready' && handleToolClick(tool.id)}
+                disabled={tool.status === 'coming-soon'}
+                title={tool.status === 'coming-soon' ? 'Coming soon' : tool.label}
               >
                 <div className="toolbar-icon">{TOOL_ICONS[tool.id]}</div>
                 <div className="toolbar-label">{tool.label}</div>
+                {tool.status === 'coming-soon' && <div className="toolbar-status-badge">Coming soon</div>}
               </button>
             ))}
           </div>
