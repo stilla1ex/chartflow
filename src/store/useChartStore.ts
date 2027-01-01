@@ -15,6 +15,7 @@ interface ChartStoreState {
   saveError: string | null;
   lastSaveTime: number | null;
   pendingChanges: boolean;
+  modificationCount: number; // Track number of modifications for detecting edits during save
   conflictData: { currentVersion: number; clientVersion: number } | null;
   history: Project[];
   historyIndex: number;
@@ -99,6 +100,17 @@ function cloneProject(project: Project): Project {
   return JSON.parse(JSON.stringify(project));
 }
 
+// Helper to mark project as modified (for operations that should trigger autosave)
+function markModified(state: Partial<ChartStoreState>): Partial<ChartStoreState> {
+  const currentState = useChartStore.getState();
+  return {
+    ...state,
+    pendingChanges: true,
+    saveStatus: 'idle' as const,
+    modificationCount: (currentState.modificationCount || 0) + 1,
+  };
+}
+
 export const useChartStore = create<ChartStoreState>()(
   subscribeWithSelector((set, get) => ({
     currentProject: null,
@@ -108,6 +120,7 @@ export const useChartStore = create<ChartStoreState>()(
     saveError: null,
     lastSaveTime: null,
     pendingChanges: false,
+    modificationCount: 0,
     conflictData: null,
     history: [],
     historyIndex: -1,
@@ -160,13 +173,11 @@ export const useChartStore = create<ChartStoreState>()(
         };
         const newHistory = state.history.slice(0, state.historyIndex + 1);
         newHistory.push(cloneProject(updated));
-        return {
+        return markModified({
           currentProject: updated,
           history: newHistory,
           historyIndex: newHistory.length - 1,
-          pendingChanges: true,
-          saveStatus: 'idle',
-        };
+        });
       });
       get().saveToLocalStorage();
     },
@@ -181,13 +192,11 @@ export const useChartStore = create<ChartStoreState>()(
         };
         const newHistory = state.history.slice(0, state.historyIndex + 1);
         newHistory.push(cloneProject(updated));
-        return {
+        return markModified({
           currentProject: updated,
           history: newHistory,
           historyIndex: newHistory.length - 1,
-          pendingChanges: true,
-          saveStatus: 'idle',
-        };
+        });
       });
       get().saveToLocalStorage();
     },
@@ -213,13 +222,11 @@ export const useChartStore = create<ChartStoreState>()(
         };
         const newHistory = state.history.slice(0, state.historyIndex + 1);
         newHistory.push(cloneProject(updated));
-        return {
+        return markModified({
           currentProject: updated,
           history: newHistory,
           historyIndex: newHistory.length - 1,
-          pendingChanges: true,
-          saveStatus: 'idle',
-        };
+        });
       });
       get().saveToLocalStorage();
     },
@@ -234,14 +241,12 @@ export const useChartStore = create<ChartStoreState>()(
         };
         const newHistory = state.history.slice(0, state.historyIndex + 1);
         newHistory.push(cloneProject(updated));
-        return {
+        return markModified({
           currentProject: updated,
           history: newHistory,
           historyIndex: newHistory.length - 1,
           selectedTrackId: state.selectedTrackId === trackId ? null : state.selectedTrackId,
-          pendingChanges: true,
-          saveStatus: 'idle',
-        };
+        });
       });
       get().saveToLocalStorage();
     },
@@ -258,13 +263,11 @@ export const useChartStore = create<ChartStoreState>()(
         };
         const newHistory = state.history.slice(0, state.historyIndex + 1);
         newHistory.push(cloneProject(updated));
-        return {
+        return markModified({
           currentProject: updated,
           history: newHistory,
           historyIndex: newHistory.length - 1,
-          pendingChanges: true,
-          saveStatus: 'idle',
-        };
+        });
       });
       get().saveToLocalStorage();
     },
@@ -298,13 +301,11 @@ export const useChartStore = create<ChartStoreState>()(
         };
         const newHistory = state.history.slice(0, state.historyIndex + 1);
         newHistory.push(cloneProject(updated));
-        return {
+        return markModified({
           currentProject: updated,
           history: newHistory,
           historyIndex: newHistory.length - 1,
-          pendingChanges: true,
-          saveStatus: 'idle',
-        };
+        });
       });
       get().saveToLocalStorage();
     },
@@ -330,13 +331,11 @@ export const useChartStore = create<ChartStoreState>()(
         };
         const newHistory = state.history.slice(0, state.historyIndex + 1);
         newHistory.push(cloneProject(updated));
-        return {
+        return markModified({
           currentProject: updated,
           history: newHistory,
           historyIndex: newHistory.length - 1,
-          pendingChanges: true,
-          saveStatus: 'idle',
-        };
+        });
       });
       get().saveToLocalStorage();
     },
@@ -355,13 +354,11 @@ export const useChartStore = create<ChartStoreState>()(
         };
         const newHistory = state.history.slice(0, state.historyIndex + 1);
         newHistory.push(cloneProject(updated));
-        return {
+        return markModified({
           currentProject: updated,
           history: newHistory,
           historyIndex: newHistory.length - 1,
-          pendingChanges: true,
-          saveStatus: 'idle',
-        };
+        });
       });
       get().saveToLocalStorage();
     },
@@ -385,13 +382,11 @@ export const useChartStore = create<ChartStoreState>()(
         };
         const newHistory = state.history.slice(0, state.historyIndex + 1);
         newHistory.push(cloneProject(updated));
-        return {
+        return markModified({
           currentProject: updated,
           history: newHistory,
           historyIndex: newHistory.length - 1,
-          pendingChanges: true,
-          saveStatus: 'idle',
-        };
+        });
       });
       get().saveToLocalStorage();
     },
@@ -415,13 +410,11 @@ export const useChartStore = create<ChartStoreState>()(
         };
         const newHistory = state.history.slice(0, state.historyIndex + 1);
         newHistory.push(cloneProject(updated));
-        return {
+        return markModified({
           currentProject: updated,
           history: newHistory,
           historyIndex: newHistory.length - 1,
-          pendingChanges: true,
-          saveStatus: 'idle',
-        };
+        });
       });
       get().saveToLocalStorage();
     },
@@ -440,13 +433,11 @@ export const useChartStore = create<ChartStoreState>()(
         };
         const newHistory = state.history.slice(0, state.historyIndex + 1);
         newHistory.push(cloneProject(updated));
-        return {
+        return markModified({
           currentProject: updated,
           history: newHistory,
           historyIndex: newHistory.length - 1,
-          pendingChanges: true,
-          saveStatus: 'idle',
-        };
+        });
       });
       get().saveToLocalStorage();
     },
@@ -465,13 +456,11 @@ export const useChartStore = create<ChartStoreState>()(
         };
         const newHistory = state.history.slice(0, state.historyIndex + 1);
         newHistory.push(cloneProject(updated));
-        return {
+        return markModified({
           currentProject: updated,
           history: newHistory,
           historyIndex: newHistory.length - 1,
-          pendingChanges: true,
-          saveStatus: 'idle',
-        };
+        });
       });
       get().saveToLocalStorage();
     },
@@ -495,13 +484,11 @@ export const useChartStore = create<ChartStoreState>()(
         };
         const newHistory = state.history.slice(0, state.historyIndex + 1);
         newHistory.push(cloneProject(updated));
-        return {
+        return markModified({
           currentProject: updated,
           history: newHistory,
           historyIndex: newHistory.length - 1,
-          pendingChanges: true,
-          saveStatus: 'idle',
-        };
+        });
       });
       get().saveToLocalStorage();
     },
@@ -520,13 +507,11 @@ export const useChartStore = create<ChartStoreState>()(
         };
         const newHistory = state.history.slice(0, state.historyIndex + 1);
         newHistory.push(cloneProject(updated));
-        return {
+        return markModified({
           currentProject: updated,
           history: newHistory,
           historyIndex: newHistory.length - 1,
-          pendingChanges: true,
-          saveStatus: 'idle',
-        };
+        });
       });
       get().saveToLocalStorage();
     },
@@ -545,13 +530,11 @@ export const useChartStore = create<ChartStoreState>()(
         };
         const newHistory = state.history.slice(0, state.historyIndex + 1);
         newHistory.push(cloneProject(updated));
-        return {
+        return markModified({
           currentProject: updated,
           history: newHistory,
           historyIndex: newHistory.length - 1,
-          pendingChanges: true,
-          saveStatus: 'idle',
-        };
+        });
       });
       get().saveToLocalStorage();
     },
@@ -575,13 +558,11 @@ export const useChartStore = create<ChartStoreState>()(
         };
         const newHistory = state.history.slice(0, state.historyIndex + 1);
         newHistory.push(cloneProject(updated));
-        return {
+        return markModified({
           currentProject: updated,
           history: newHistory,
           historyIndex: newHistory.length - 1,
-          pendingChanges: true,
-          saveStatus: 'idle',
-        };
+        });
       });
       get().saveToLocalStorage();
     },
@@ -603,13 +584,11 @@ export const useChartStore = create<ChartStoreState>()(
         };
         const newHistory = state.history.slice(0, state.historyIndex + 1);
         newHistory.push(cloneProject(updated));
-        return {
+        return markModified({
           currentProject: updated,
           history: newHistory,
           historyIndex: newHistory.length - 1,
-          pendingChanges: true,
-          saveStatus: 'idle',
-        };
+        });
       });
       get().saveToLocalStorage();
     },
@@ -668,12 +647,10 @@ export const useChartStore = create<ChartStoreState>()(
     undo: () => {
       set((state) => {
         if (state.historyIndex > 0) {
-          return {
+          return markModified({
             currentProject: cloneProject(state.history[state.historyIndex - 1]),
             historyIndex: state.historyIndex - 1,
-            pendingChanges: true,
-            saveStatus: 'idle',
-          };
+          });
         }
         return state;
       });
@@ -683,12 +660,10 @@ export const useChartStore = create<ChartStoreState>()(
     redo: () => {
       set((state) => {
         if (state.historyIndex < state.history.length - 1) {
-          return {
+          return markModified({
             currentProject: cloneProject(state.history[state.historyIndex + 1]),
             historyIndex: state.historyIndex + 1,
-            pendingChanges: true,
-            saveStatus: 'idle',
-          };
+          });
         }
         return state;
       });
@@ -699,16 +674,23 @@ export const useChartStore = create<ChartStoreState>()(
       const state = get();
       if (!state.currentProject || !state.projectId) return;
 
+      // Capture the modification count when we start saving
+      const saveStartedAtCount = state.modificationCount;
+
       set({ saveStatus: 'saving' });
 
       try {
         const scene = projectToScene(state.currentProject, state.projectId);
         const result = await projectsService.saveScene(state.projectId, scene, state.projectVersion);
         
+        // Check if any edits were made during the save (modificationCount increased)
+        const currentState = get();
+        const wasModifiedDuringSave = currentState.modificationCount > saveStartedAtCount;
+
         set({
           saveStatus: 'saved',
           projectVersion: result.version,
-          pendingChanges: false,
+          pendingChanges: wasModifiedDuringSave,
           lastSaveTime: Date.now(),
           saveError: null,
         });

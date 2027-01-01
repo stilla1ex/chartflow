@@ -32,6 +32,45 @@ export function EditorProjectPageClient({ projectId }: { projectId: string }) {
         // Fetch project from API
         const projectData = await projectsService.getProject(projectId);
 
+        // Check localStorage for unsaved changes
+        const localProjectStr = localStorage.getItem('chartflow_project');
+        const localProjectIdStr = localStorage.getItem('lastProjectId');
+        
+        if (localProjectStr && localProjectIdStr === projectId) {
+          try {
+            const localProject = JSON.parse(localProjectStr);
+            const localUpdatedAt = localProject.updatedAt || 0;
+            const serverUpdatedAt = projectData.updatedAt ? new Date(projectData.updatedAt).getTime() : 0;
+            
+            // If local version is newer, ask user which to keep
+            if (localUpdatedAt > serverUpdatedAt) {
+              const useLocal = window.confirm(
+                'You have unsaved changes from a previous session that are newer than the version on the server.\n\n' +
+                'Click OK to keep your local changes, or Cancel to load the server version.'
+              );
+              
+              if (useLocal) {
+                // Load from localStorage
+                const historyStr = localStorage.getItem('chartflow_history');
+                const historyIndexStr = localStorage.getItem('chartflow_historyIndex');
+                const versionStr = localStorage.getItem('chartflow_projectVersion');
+                
+                if (historyStr && historyIndexStr) {
+                  const history = JSON.parse(historyStr);
+                  const historyIndex = JSON.parse(historyIndexStr);
+                  const version = versionStr ? JSON.parse(versionStr) : projectData.version;
+                  
+                  loadProject(localProject, projectId, version);
+                  setLoading(false);
+                  return;
+                }
+              }
+            }
+          } catch (e) {
+            console.error('Failed to parse localStorage data:', e);
+          }
+        }
+
         // Store the current project ID as the last used project
         localStorage.setItem('lastProjectId', projectId);
 

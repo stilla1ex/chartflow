@@ -7,7 +7,10 @@ import { CanvasStage } from './CanvasStage';
 import { PropertiesPanel } from './PropertiesPanel';
 import { Timeline } from './Timeline';
 import { CandlestickBuilderView } from '../views/CandlestickBuilderView';
+import { SaveStatus } from './SaveStatus';
+import { ConflictDialog } from './ConflictDialog';
 import { useChartStore } from '@/src/store/useChartStore';
+import { useAutoSave } from '@/src/hooks/useAutoSave';
 
 const css = `
   .ae-layout {
@@ -271,6 +274,9 @@ export function AnimationEditorLayout({ rightSlot }: { rightSlot?: React.ReactNo
   const [activeTool, setActiveTool] = useState('select');
   const [showCandleBuilder, setShowCandleBuilder] = useState(false);
 
+  // Initialize autosave
+  useAutoSave();
+
   // Store subscriptions
   const currentProject = useChartStore((state) => state.currentProject);
   const isPlaying = useChartStore((state) => state.isPlaying);
@@ -410,8 +416,9 @@ export function AnimationEditorLayout({ rightSlot }: { rightSlot?: React.ReactNo
             <span className="ae-projectbar-fps">FPS: {currentProject?.settings.fps || 30}</span>
           </div>
 
-          {/* Right: Preview + Export Video + icons */}
+          {/* Right: Preview + Export Video + Save Status + icons */}
           <div className="ae-projectbar-right">
+            <SaveStatus />
             {rightSlot ? rightSlot : (
               <>
                 <button className="ae-projectbar-btn ae-projectbar-btn-preview">
@@ -450,6 +457,8 @@ export function AnimationEditorLayout({ rightSlot }: { rightSlot?: React.ReactNo
             onInsert={() => setShowCandleBuilder(false)}
           />
         )}
+
+        <ConflictDialog />
       </div>
     </>
   );
