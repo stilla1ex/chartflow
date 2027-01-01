@@ -12,6 +12,7 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    "website/**",
   ]),
   // Disable Next.js-specific rules for non-Next.js packages
   {

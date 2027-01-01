@@ -1,0 +1,167 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* ChartFlow Dark Workstation Theme */
+  
+  /* Surface Hierarchy */
+  --color-canvas-stage: #0B0E14;           /* Deepest - chart background */
+  --color-app-chrome: #131B24;             /* App chrome - panels, sidebar, header */
+  --color-elevated: #1F2833;               /* Elevated - buttons, inputs, cards */
+  --color-border: #2A343F;                 /* Borders & dividers */
+  
+  /* Text Colors */
+  --color-text-primary: #E6E8EB;           /* Primary text - headings, labels */
+  --color-text-muted: #9CA3AF;             /* Muted text - secondary labels */
+  
+  /* Trading Accents */
+  --color-bullish: #10B981;                /* Bullish - positive, reward zones */
+  --color-bearish-body: #EF4444;           /* Bearish body */
+  --color-bearish-wick: #F87171;           /* Bearish wicks */
+  
+  /* Typography */
+  --font-brand: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-ui:    'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono:  'JetBrains Mono', 'Menlo', 'Monaco', 'Courier New', monospace;
+  
+  /* Spacing */
+  --space-xs: 2px;
+  --space-sm: 4px;
+  --space-md: 6px;
+  --space-lg: 8px;
+  --space-xl: 12px;
+  
+  /* Legacy compat */
+  --color-black: #0B0E14;
+  --color-white: #E6E8EB;
+  
+  /* Tailwind theme aliases */
+  --cf-bg: #0B0E14;
+  --cf-card: #1F2833;
+  --cf-border: #2A343F;
+  --cf-text: #E6E8EB;
+  --cf-muted: #9CA3AF;
+  --cf-green: #10B981;
+  --cf-red: #EF4444;
+}
+
+html {
+  overflow-y: scroll;
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--color-canvas-stage);
+  color: var(--color-text-primary);
+  font-family: var(--font-ui);
+  font-feature-settings: "rlig" 1, "calt" 1;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.3px;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-brand);
+  letter-spacing: -0.5px;
+}
+
+h1, h2 {
+  @apply font-bold;
+}
+
+h3 {
+  @apply font-semibold;
+}
+
+button {
+  @apply transition-all duration-200 ease-out cursor-pointer;
+}
+
+a {
+  @apply transition-colors duration-200 no-underline;
+}
+
+/* Form elements */
+input, button, select, textarea {
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+input, select, textarea {
+  background-color: var(--color-elevated);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border);
+  padding: 6px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+}
+
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: var(--color-text-primary);
+  box-shadow: 0 0 0 1px var(--color-text-primary);
+}
+
+button {
+  cursor: pointer;
+  background-color: var(--color-elevated);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border);
+  padding: 6px 12px;
+  border-radius: 4px;
+  font-weight: 500;
+  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+button:hover {
+  background-color: var(--color-text-primary);
+  color: var(--color-canvas-stage);
+}
+
+button:active {
+  opacity: 0.8;
+}
+
+button:disabled {
+  background-color: var(--color-elevated);
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* Soft green glow effect */
+.glow-green {
+  background: radial-gradient(circle at center, rgba(16, 185, 129, 0.12) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+/* Selection color */
+::selection {
+  background-color: rgba(16, 185, 129, 0.25);
+  color: var(--color-text-primary);
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-app-chrome);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-elevated);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-border);
+}

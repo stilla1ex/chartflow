@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { sceneToProject, projectToScene } from '@/src/utils/sceneConversion';
 import { calculateAnimationFrame } from '@/src/utils/animationEngine';
 import type { SceneDocumentType } from '@chartflow/shared';
@@ -1621,5 +1621,251 @@ describe('CanvasStage Animation', () => {
       const nextTimeFast = currentTime + deltaSeconds * 2;
       expect(nextTimeFast).toBeCloseTo(5.03334, 4);
     });
+  });
+});
+
+
+describe('CanvasStage SVG Rendering', () => {
+  it('should render all candles with positive rect dimensions (no negative width/height)', async () => {
+    // Import dynamically to avoid issues
+    const { render } = await import('@testing-library/react');
+    const { CanvasStage } = await import('./CanvasStage');
+
+    // Create project with bullish, bearish, and equal open/close candles
+    const project = {
+      id: 'test-project',
+      name: 'Test Project',
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+      settings: {
+        width: 1920,
+        height: 1080,
+        aspectRatio: '16:9' as const,
+        fps: 30,
+        duration: 30000,
+        exportFormat: 'mp4' as const,
+        exportQuality: 'high' as const,
+        exportBitrate: 8000,
+      },
+      tracks: [
+        {
+          id: 'track-1',
+          name: 'Main',
+          type: 'candles' as const,
+          visible: true,
+          locked: false,
+          candles: [
+            // Bullish: close > open
+            {
+              id: 'candle-1',
+              timestamp: 0,
+              open: 1.08000,
+              high: 1.08200,
+              low: 1.07900,
+              close: 1.08100,
+              direction: 'bullish' as const,
+              bodySize: 0.00100,
+              upperWick: 0.00100,
+              lowerWick: 0.00100,
+              range: 0.00300,
+            },
+            // Bearish: close < open
+            {
+              id: 'candle-2',
+              timestamp: 500,
+              open: 1.08100,
+              high: 1.08300,
+              low: 1.08000,
+              close: 1.08050,
+              direction: 'bearish' as const,
+              bodySize: 0.00050,
+              upperWick: 0.00200,
+              lowerWick: 0.00050,
+              range: 0.00300,
+            },
+            // Doji: open === close
+            {
+              id: 'candle-3',
+              timestamp: 1000,
+              open: 1.08050,
+              high: 1.08150,
+              low: 1.07950,
+              close: 1.08050,
+              direction: 'bullish' as const,
+              bodySize: 0,
+              upperWick: 0.00100,
+              lowerWick: 0.00100,
+              range: 0.00200,
+            },
+            // Another bullish
+            {
+              id: 'candle-4',
+              timestamp: 1500,
+              open: 1.08000,
+              high: 1.08400,
+              low: 1.07900,
+              close: 1.08350,
+              direction: 'bullish' as const,
+              bodySize: 0.00350,
+              upperWick: 0.00050,
+              lowerWick: 0.00100,
+              range: 0.00500,
+            },
+          ],
+        },
+      ],
+    };
+
+    // Mock the store to return the project
+    const { useChartStore } = await import('@/src/store/useChartStore');
+    const mockStore = {
+      project,
+      selectedCandleId: null,
+      setSelectedCandleId: () => {},
+    };
+
+    // Spy on the store
+    const storeSpy = vi.spyOn(useChartStore, 'getState' as any).mockReturnValue(mockStore);
+
+    try {
+      const { container } = render(<CanvasStage activeTool="Select/Move" />);
+
+      // Get all rects from the SVG
+      const rects = container.querySelectorAll('rect');
+      
+      let candleBodyCount = 0;
+      
+      rects.forEach((rect) => {
+        const x = rect.getAttribute('x');
+        const y = rect.getAttribute('y');
+        const width = rect.getAttribute('width');
+        const height = rect.getAttribute('height');
+
+        // Parse dimensions
+        const xVal = x ? parseFloat(x) : 0;
+        const yVal = y ? parseFloat(y) : 0;
+        const widthVal = width ? parseFloat(width) : 0;
+        const heightVal = height ? parseFloat(height) : 0;
+
+        // Check for negative dimensions
+        expect(widthVal).toBeGreaterThanOrEqual(0);
+        expect(heightVal).toBeGreaterThanOrEqual(0);
+        
+        // No NaN values
+        expect(isNaN(xVal)).toBe(false);
+        expect(isNaN(yVal)).toBe(false);
+        expect(isNaN(widthVal)).toBe(false);
+        expect(isNaN(heightVal)).toBe(false);
+
+        // Candle body rects have width=4 and should have positive height
+        if (widthVal === 4) {
+          expect(heightVal).toBeGreaterThanOrEqual(1);
+          candleBodyCount++;
+        }
+      });
+
+      // Verify we rendered at least the 4 candle bodies
+      expect(candleBodyCount).toBeGreaterThanOrEqual(4);
+    } finally {
+      storeSpy.mockRestore();
+    }
+  });
+
+  it('should render zone rectangles with positive dimensions', async () => {
+    const { render } = await import('@testing-library/react');
+    const { CanvasStage } = await import('./CanvasStage');
+
+    const project = {
+      id: 'test-project',
+      name: 'Test Project',
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+      settings: {
+        width: 1920,
+        height: 1080,
+        aspectRatio: '16:9' as const,
+        fps: 30,
+        duration: 30000,
+        exportFormat: 'mp4' as const,
+        exportQuality: 'high' as const,
+        exportBitrate: 8000,
+      },
+      tracks: [
+        {
+          id: 'track-1',
+          name: 'Main',
+          type: 'candles' as const,
+          visible: true,
+          locked: false,
+          candles: [
+            {
+              id: 'candle-1',
+              timestamp: 0,
+              open: 1.08000,
+              high: 1.08200,
+              low: 1.07900,
+              close: 1.08100,
+              direction: 'bullish' as const,
+              bodySize: 0.00100,
+              upperWick: 0.00100,
+              lowerWick: 0.00100,
+              range: 0.00300,
+            },
+          ],
+          drawings: [
+            {
+              id: 'zone-1',
+              type: 'rectangle',
+              color: '#EF4444',
+              opacity: 0.2,
+              lineWidth: 1,
+              highPrice: 1.08200,
+              lowPrice: 1.08000,
+              startTime: 0,
+              endTime: 30000,
+            },
+          ],
+        },
+      ],
+    };
+
+    const { useChartStore } = await import('@/src/store/useChartStore');
+    const mockStore = {
+      project,
+      selectedCandleId: null,
+      setSelectedCandleId: () => {},
+    };
+
+    const storeSpy = vi.spyOn(useChartStore, 'getState' as any).mockReturnValue(mockStore);
+
+    try {
+      const { container } = render(<CanvasStage activeTool="Select/Move" />);
+      const rects = container.querySelectorAll('rect');
+
+      let zoneRectCount = 0;
+      rects.forEach((rect) => {
+        const width = rect.getAttribute('width');
+        const height = rect.getAttribute('height');
+        const rx = rect.getAttribute('rx');
+
+        if (width && height && rx === '1') {
+          const widthVal = parseFloat(width);
+          const heightVal = parseFloat(height);
+
+          // Zone rects should have positive dimensions
+          if (widthVal > 1 && heightVal > 1) {
+            expect(widthVal).toBeGreaterThan(0);
+            expect(heightVal).toBeGreaterThan(0);
+            expect(isNaN(widthVal)).toBe(false);
+            expect(isNaN(heightVal)).toBe(false);
+            zoneRectCount++;
+          }
+        }
+      });
+
+      expect(zoneRectCount).toBeGreaterThan(0);
+    } finally {
+      storeSpy.mockRestore();
+    }
   });
 });
