@@ -3,7 +3,6 @@
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { projectsService } from '@/src/services/projectsService';
-import { AnimationEditorLayout } from '@/src/components/editor/AnimationEditorLayout';
 import { clearInvalidStoredProject, isValidProjectId } from '@/src/utils/navigation';
 
 export function EditorPageClient() {
@@ -79,5 +78,9 @@ export function EditorPageClient() {
     );
   }
 
-  return <AnimationEditorLayout />;
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', backgroundColor: '#0D1018' }}>
+      <div style={{ color: '#E6E8EB', fontSize: '14px' }}>Redirecting...</div>
+    </div>
+  );
 }
