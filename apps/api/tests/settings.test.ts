@@ -8,11 +8,13 @@ import { getTestDb, resetTestDb } from './setup';
 let app: FastifyInstance;
 let db: ReturnType<typeof drizzle>;
 let sessionCookie: string = '';
-let userId: string = '';
-let workspaceId: string = '';
 
-// Helper to create a test user and session
-async function createTestUserAndSession() {
+describe('Settings Routes', () => {
+  let userId: string = '';
+  let workspaceId: string = '';
+
+  // Helper to create a test user and session
+  async function createTestUserAndSession() {
   const user = await db
     .insert(schema.users)
     .values({
@@ -49,7 +51,6 @@ async function createTestUserAndSession() {
   };
 }
 
-describe('Settings Routes', () => {
   beforeAll(async () => {
     // Note: resetTestDb and migrations are run by setup.ts beforeAll
     const pool = await getTestDb();

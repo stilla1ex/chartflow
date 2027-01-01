@@ -72,7 +72,7 @@ export async function resetTestDb() {
 beforeAll(async () => {
   // Create test database
   const mainDbUrl = process.env.DATABASE_URL || `postgresql://postgres:chartflow_dev@localhost:5432/chartflow`;
-  const postgresUrl = mainDbUrl.replace(/\/[^/]*(@|$)/, `/postgres$1`);
+  const postgresUrl = mainDbUrl.replace(/\/[^/]*$/, `/postgres`);
   
   const adminPool = new Pool({ connectionString: postgresUrl });
 
@@ -90,6 +90,16 @@ beforeAll(async () => {
     await adminPool.query(`CREATE DATABASE ${TEST_DB_NAME} OWNER postgres;`);
     console.log(`✅ Created test database: ${TEST_DB_NAME}`);
   } catch (error: any) {
+    if (error.code === 'ECONNREFUSED') {
+      throw new Error(
+        `\n❌ Cannot connect to PostgreSQL at localhost:5432\n\n` +
+        `   Please start PostgreSQL before running tests:\n\n` +
+        `   Windows: Run PowerShell as Administrator, then:\n` +
+        `            Start-Service postgresql-x64-17\n\n` +
+        `   Docker:  docker compose up -d\n\n` +
+        `   Original error: ${error.message}`
+      );
+    }
     console.warn('Database creation note:', error.message.substring(0, 100));
   } finally {
     await adminPool.end();
@@ -108,7 +118,7 @@ beforeAll(async () => {
     console.error('❌ Migrations failed:', error.message);
     throw error;
   }
-});
+}, 30000); // Increase timeout to 30s for database setup
 
 afterAll(async () => {
   await cleanupTestDb();

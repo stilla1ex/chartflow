@@ -9,8 +9,9 @@ import { eq } from 'drizzle-orm';
 let app: FastifyInstance;
 let db: ReturnType<typeof drizzle>;
 
-// Helper to create a test user and session
-async function createTestUserAndSession() {
+describe('Phase 2 & 3: Integration Tests (via Routes)', () => {
+  // Helper to create a test user and session
+  async function createTestUserAndSession() {
   const pool = await getTestDb();
   const user = await db
     .insert(schema.users)
@@ -48,7 +49,6 @@ async function createTestUserAndSession() {
   };
 }
 
-describe('Phase 2 & 3: Integration Tests (via Routes)', () => {
   beforeAll(async () => {
     const pool = await getTestDb();
     db = drizzle(pool, { schema }) as any;

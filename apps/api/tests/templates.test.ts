@@ -8,8 +8,9 @@ import { getTestDb } from './setup';
 let app: FastifyInstance;
 let db: ReturnType<typeof drizzle>;
 
-// Helper to create a test user and session
-async function createTestUserAndSession() {
+describe('Templates Routes', () => {
+  // Helper to create a test user and session
+  async function createTestUserAndSession() {
   const user = await db
     .insert(schema.users)
     .values({
@@ -46,7 +47,6 @@ async function createTestUserAndSession() {
   };
 }
 
-describe('Templates Routes', () => {
   beforeAll(async () => {
     const pool = await getTestDb();
     db = drizzle(pool, { schema }) as any;

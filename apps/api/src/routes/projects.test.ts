@@ -1,5 +1,8 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { build } from '../appFactory';
+import { drizzle } from 'drizzle-orm/node-postgres';
+import { createApp } from '../appFactory';
+import { getTestDb } from '../../tests/setup';
+import * as schema from '../db/schema';
 import type { FastifyInstance } from 'fastify';
 
 describe('Projects API', () => {
@@ -7,23 +10,52 @@ describe('Projects API', () => {
   let sessionCookie: string;
 
   beforeAll(async () => {
-    app = await build({ logger: false });
+    const pool = await getTestDb();
+    const db = drizzle(pool, { schema });
+    app = await createApp(db);
     await app.ready();
 
+    // Sign up first to create test user
+    const signUpResponse = await app.inject({
+      method: 'POST',
+      url: '/api/auth/signup',
+      payload: {
+        email: 'test-projects@example.com',
+        password: 'TestPassword123!',
+        fullName: 'Test User',
+        workspace: 'Test Workspace',
+        terms: true,
+      },
+    });
+
+    if (signUpResponse.statusCode !== 200) {
+      console.error('Signup failed:', signUpResponse.statusCode, signUpResponse.body);
+      throw new Error(`Signup failed with status ${signUpResponse.statusCode}`);
+    }
+
     // Sign in to get session cookie
-    const response = await app.inject({
+    const signInResponse = await app.inject({
       method: 'POST',
       url: '/api/auth/signin',
       payload: {
-        email: 'alexmwangimungai254@gmail.com',
+        email: 'test-projects@example.com',
         password: 'TestPassword123!',
         keepSigned: true,
       },
     });
 
-    const cookies = response.cookies;
+    if (signInResponse.statusCode !== 200) {
+      console.error('Signin failed:', signInResponse.statusCode, signInResponse.body);
+      throw new Error(`Signin failed with status ${signInResponse.statusCode}`);
+    }
+
+    const cookies = signInResponse.cookies;
     const sessionCookieObj = cookies.find(c => c.name === 'chartflow_session');
-    sessionCookie = sessionCookieObj ? `${sessionCookieObj.name}=${sessionCookieObj.value}` : '';
+    if (!sessionCookieObj) {
+      console.error('No session cookie found. Cookies:', cookies);
+      throw new Error('No session cookie found after signin');
+    }
+    sessionCookie = `${sessionCookieObj.name}=${sessionCookieObj.value}`;
   });
 
   afterAll(async () => {
