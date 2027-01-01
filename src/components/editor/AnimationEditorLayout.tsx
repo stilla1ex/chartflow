@@ -4,9 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { Undo2, Redo2, Play, Pause, SkipBack, ArrowUp, Users, Settings } from 'lucide-react';
 import { ToolSidebar } from './ToolSidebar';
 import { CanvasStage } from './CanvasStage';
-import { PropertiesPanel } from './PropertiesPanel';
 import { Timeline } from './Timeline';
-import { CandlestickBuilderView } from '../views/CandlestickBuilderView';
 import { SaveStatus } from './SaveStatus';
 import { ConflictDialog } from './ConflictDialog';
 import { useChartStore } from '@/src/store/useChartStore';
@@ -255,6 +253,7 @@ const css = `
     flex: 1;
     overflow: hidden;
     min-height: 0;
+    gap: 0;
   }
 
   .ae-center {
@@ -272,7 +271,6 @@ const css = `
 
 export function AnimationEditorLayout({ rightSlot }: { rightSlot?: React.ReactNode }) {
   const [activeTool, setActiveTool] = useState('select');
-  const [showCandleBuilder, setShowCandleBuilder] = useState(false);
 
   // Initialize autosave
   useAutoSave();
@@ -299,7 +297,6 @@ export function AnimationEditorLayout({ rightSlot }: { rightSlot?: React.ReactNo
 
   const handleToolChange = (tool: string) => {
     setActiveTool(tool);
-    if (tool === 'candle' || tool === 'group') setShowCandleBuilder(true);
   };
 
   // Playback loop using requestAnimationFrame
@@ -444,19 +441,11 @@ export function AnimationEditorLayout({ rightSlot }: { rightSlot?: React.ReactNo
           <div className="ae-center">
             <CanvasStage />
           </div>
-          <PropertiesPanel />
         </div>
 
         <div className="ae-bottom">
           <Timeline />
         </div>
-
-        {showCandleBuilder && (
-          <CandlestickBuilderView
-            onClose={() => setShowCandleBuilder(false)}
-            onInsert={() => setShowCandleBuilder(false)}
-          />
-        )}
 
         <ConflictDialog />
       </div>

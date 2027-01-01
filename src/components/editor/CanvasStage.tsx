@@ -4,6 +4,7 @@ import React, { useMemo, useRef, useEffect, useState } from 'react';
 import { useChartStore } from '@/src/store/useChartStore';
 import { priceToPixelY, timeToPixelX, calculatePriceRange, calculateTimeRange } from '@/src/utils/chartCoords';
 import { calculateAnimationFrame, hasAnimationStarted } from '@/src/utils/animationEngine';
+import { ItemPopup } from './ItemPopup';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -474,6 +475,8 @@ export function CanvasStage() {
   const currentTime = useChartStore((s) => s.currentTime);
   const containerRef = useRef<HTMLDivElement>(null);
   const [containerSize, setContainerSize] = useState({ width: 800, height: 600 });
+  const [popupPos, setPopupPos] = useState({ x: 0, y: 0 });
+  const [showPopup, setShowPopup] = useState(false);
 
   // Get scene data
   const { candles, drawings } = useMemo(() => {
@@ -583,11 +586,28 @@ export function CanvasStage() {
             viewWidth={viewWidth}
             viewHeight={viewHeight}
             selectedCandleId={selectedCandleId}
-            onCandleClick={(candleId) => selectCandle(candleId)}
-            onBackgroundClick={() => clearSelection()}
+            onCandleClick={(candleId, event) => {
+              selectCandle(candleId);
+              setPopupPos({
+                x: (event as any).clientX + 12,
+                y: (event as any).clientY + 12,
+              });
+              setShowPopup(true);
+            }}
+            onBackgroundClick={() => {
+              clearSelection();
+              setShowPopup(false);
+            }}
           />
         </div>
       </div>
+      {showPopup && selectedCandleId && (
+        <ItemPopup
+          candleId={selectedCandleId}
+          position={popupPos}
+          onClose={() => setShowPopup(false)}
+        />
+      )}
     </>
   );
 }
