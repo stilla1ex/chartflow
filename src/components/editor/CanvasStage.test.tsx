@@ -648,12 +648,197 @@ describe('CanvasStage - Drawing Objects', () => {
 
       const project = sceneToProject(scene, projectData);
       
-      // Verify drawings were converted with source preserved
+      // Verify drawings were converted with all fields preserved
       const drawings = project.tracks[0].drawings || [];
       expect(drawings).toHaveLength(2);
-      expect((drawings[0] as any).source).toBeDefined();
-      expect((drawings[0] as any).source).toHaveProperty('price');
-      expect((drawings[0] as any).source.price).toBe(1.08920);
+      
+      // First drawing (hline) - single price
+      expect(drawings[0].price).toBe(1.08920);
+      expect(drawings[0].startTime).toBe(0);
+      expect(drawings[0].endTime).toBe(10800);
+      
+      // Second drawing (rectangle) - price range
+      expect(drawings[1].highPrice).toBe(1.08793);
+      expect(drawings[1].lowPrice).toBe(1.08747);
+      expect(drawings[1].startTime).toBe(8400);
+      expect(drawings[1].endTime).toBe(10800);
+    });
+
+    it('should round-trip: load scene, save to project, convert back to scene, and preserve all drawing fields', () => {
+      // Create EUR/USD fixture with 5 real drawings as described
+      const scene: SceneDocumentType = {
+        schemaVersion: 1,
+        id: 'eur-usd-scene',
+        projectId: 'eur-usd-project',
+        canvas: { width: 1920, height: 1080, aspectRatio: '16:9' },
+        fps: 30,
+        duration: 30000, // 30 seconds
+        candles: [
+          { id: 'c1', open: 1.08000, high: 1.08100, low: 1.07900, close: 1.08050, start: 0, duration: 500, colors: { wick: '#26A69A', body: '#26A69A' } },
+          { id: 'c2', open: 1.08050, high: 1.08200, low: 1.08000, close: 1.08150, start: 500, duration: 500, colors: { wick: '#26A69A', body: '#26A69A' } },
+          { id: 'c3', open: 1.08150, high: 1.08300, low: 1.08100, close: 1.08200, start: 1000, duration: 500, colors: { wick: '#26A69A', body: '#26A69A' } },
+          { id: 'c4', open: 1.08200, high: 1.08400, low: 1.08150, close: 1.08300, start: 1500, duration: 500, colors: { wick: '#26A69A', body: '#26A69A' } },
+          { id: 'c5', open: 1.08300, high: 1.08500, low: 1.08200, close: 1.08400, start: 2000, duration: 500, colors: { wick: '#26A69A', body: '#26A69A' } },
+        ],
+        drawings: [
+          // Drawing 1: Single price level (horizontal line)
+          { id: 'draw1', type: 'hline', x: 0, y: 500, width: 1920, height: 2, color: '#10B981', borderWidth: 2, opacity: 0.8, price: 1.08050, startTime: 0, endTime: 30000 } as any,
+          // Drawing 2: Price range (rectangle)
+          { id: 'draw2', type: 'rectangle', x: 200, y: 300, width: 400, height: 200, color: '#EF4444', borderWidth: 1, opacity: 0.2, highPrice: 1.08200, lowPrice: 1.08050, startTime: 500, endTime: 15000 } as any,
+          // Drawing 3: Trendline with start and end prices
+          { id: 'draw3', type: 'trendline', x: 100, y: 600, width: 800, height: 300, color: '#3B82F6', borderWidth: 2, opacity: 1, startPrice: 1.08000, endPrice: 1.08300, startTime: 1000, endTime: 20000 } as any,
+          // Drawing 4: Another zone
+          { id: 'draw4', type: 'rectangle', x: 900, y: 200, width: 300, height: 150, color: '#F59E0B', borderWidth: 1, opacity: 0.15, highPrice: 1.08400, lowPrice: 1.08250, startTime: 5000, endTime: 25000 } as any,
+          // Drawing 5: Single price point
+          { id: 'draw5', type: 'hline', x: 0, y: 700, width: 1920, height: 1, color: '#8B5CF6', borderWidth: 1, opacity: 0.5, price: 1.08250, startTime: 2000, endTime: 28000 } as any,
+        ],
+        annotations: [],
+        cameraKeyframes: [],
+        timelineTracks: [],
+        exportSettings: { format: 'mp4', quality: 'high', fps: 30, aspectRatio: '16:9' },
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      };
+
+      const projectData: ProjectData = {
+        id: 'eur-usd-project',
+        workspaceId: 'workspace-123',
+        title: 'EUR/USD Test',
+        ratio: '16:9',
+        duration: 30000,
+        fps: 30,
+        tags: [],
+        scene,
+        version: 0,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        deletedAt: null,
+      };
+
+      // Step 1: Convert scene to project
+      const project = sceneToProject(scene, projectData);
+      
+      // Verify all 5 drawings were loaded with chart position fields preserved
+      const loadedDrawings = project.tracks[0].drawings || [];
+      expect(loadedDrawings).toHaveLength(5);
+      
+      expect(loadedDrawings[0].price).toBe(1.08050);
+      expect(loadedDrawings[0].startTime).toBe(0);
+      expect(loadedDrawings[0].endTime).toBe(30000);
+      
+      expect(loadedDrawings[1].highPrice).toBe(1.08200);
+      expect(loadedDrawings[1].lowPrice).toBe(1.08050);
+      expect(loadedDrawings[1].startTime).toBe(500);
+      expect(loadedDrawings[1].endTime).toBe(15000);
+      
+      expect(loadedDrawings[2].startPrice).toBe(1.08000);
+      expect(loadedDrawings[2].endPrice).toBe(1.08300);
+      expect(loadedDrawings[2].startTime).toBe(1000);
+      expect(loadedDrawings[2].endTime).toBe(20000);
+      
+      // Step 2: Convert project back to scene
+      const savedScene = projectToScene(project, projectData.id);
+      
+      // Verify all drawing fields are preserved in saved scene
+      const savedDrawings = savedScene.drawings;
+      expect(savedDrawings).toHaveLength(5);
+      
+      // Verify drawing 1 (single price)
+      expect(savedDrawings[0].price).toBe(1.08050);
+      expect(savedDrawings[0].startTime).toBe(0);
+      expect(savedDrawings[0].endTime).toBe(30000);
+      expect(savedDrawings[0].color).toBe('#10B981');
+      
+      // Verify drawing 2 (price range)
+      expect(savedDrawings[1].highPrice).toBe(1.08200);
+      expect(savedDrawings[1].lowPrice).toBe(1.08050);
+      expect(savedDrawings[1].startTime).toBe(500);
+      expect(savedDrawings[1].endTime).toBe(15000);
+      expect(savedDrawings[1].color).toBe('#EF4444');
+      
+      // Verify drawing 3 (trendline with start/end)
+      expect(savedDrawings[2].startPrice).toBe(1.08000);
+      expect(savedDrawings[2].endPrice).toBe(1.08300);
+      expect(savedDrawings[2].startTime).toBe(1000);
+      expect(savedDrawings[2].endTime).toBe(20000);
+      expect(savedDrawings[2].color).toBe('#3B82F6');
+      
+      // Step 3: Reload scene as project and verify no data loss
+      const reloadedProject = sceneToProject(savedScene, projectData);
+      const reloadedDrawings = reloadedProject.tracks[0].drawings || [];
+      expect(reloadedDrawings).toHaveLength(5);
+      
+      // Spot check: all prices and times preserved through round-trip
+      expect(reloadedDrawings[0].price).toBe(1.08050);
+      expect(reloadedDrawings[2].startPrice).toBe(1.08000);
+      expect(reloadedDrawings[2].endPrice).toBe(1.08300);
+      expect(reloadedDrawings[1].highPrice).toBe(1.08200);
+    });
+
+    it('should keep drawing positions unchanged when animation timing changes', () => {
+      const scene: SceneDocumentType = {
+        schemaVersion: 1,
+        id: 'anim-test-scene',
+        projectId: 'anim-test-project',
+        canvas: { width: 1920, height: 1080, aspectRatio: '16:9' },
+        fps: 30,
+        duration: 10000,
+        candles: [
+          { id: 'c1', open: 1.08000, high: 1.08100, low: 1.07900, close: 1.08050, start: 0, duration: 1000, colors: { wick: '#26A69A', body: '#26A69A' } },
+        ],
+        drawings: [
+          // Drawing with chart position but NO animation timing
+          { id: 'draw1', type: 'hline', x: 0, y: 500, width: 1920, height: 2, color: '#10B981', borderWidth: 2, opacity: 0.8, price: 1.08050, startTime: 0, endTime: 10000 } as any,
+        ],
+        annotations: [],
+        cameraKeyframes: [],
+        timelineTracks: [],
+        exportSettings: { format: 'mp4', quality: 'high', fps: 30, aspectRatio: '16:9' },
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      };
+
+      const projectData: ProjectData = {
+        id: 'anim-test-project',
+        workspaceId: 'workspace-123',
+        title: 'Animation Test',
+        ratio: '16:9',
+        duration: 10000,
+        fps: 30,
+        tags: [],
+        scene,
+        version: 0,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        deletedAt: null,
+      };
+
+      // Load scene
+      const project = sceneToProject(scene, projectData);
+      const drawing = project.tracks[0].drawings![0];
+      
+      // Record original chart position
+      const originalPrice = drawing.price;
+      const originalStartTime = drawing.startTime;
+      const originalEndTime = drawing.endTime;
+      
+      // Add animation timing (should NOT change chart position)
+      drawing.animationStartTime = 2000; // Start animation at 2 seconds
+      drawing.animationDuration = 500;   // Animate for 0.5 seconds
+      
+      // Save and reload
+      const savedScene = projectToScene(project, projectData.id);
+      const reloadedProject = sceneToProject(savedScene, projectData);
+      const reloadedDrawing = reloadedProject.tracks[0].drawings![0];
+      
+      // Verify chart position unchanged
+      expect(reloadedDrawing.price).toBe(originalPrice);
+      expect(reloadedDrawing.startTime).toBe(originalStartTime);
+      expect(reloadedDrawing.endTime).toBe(originalEndTime);
+      
+      // Verify animation timing preserved
+      expect(reloadedDrawing.animationStartTime).toBe(2000);
+      expect(reloadedDrawing.animationDuration).toBe(500);
     });
   });
 });

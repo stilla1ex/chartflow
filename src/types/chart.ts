@@ -72,8 +72,7 @@ export interface Annotation {
 // Drawing object (trendline, arrow, rectangle, etc.)
 export interface Drawing {
   id: string;
-  type: 'trendline' | 'horizontal-line' | 'vertical-line' | 'rectangle' | 'arrow' | 'path' | 'text' | 'fibonacci';
-  points: Array<{ x: number; y: number }>; // Canvas coordinates
+  type: 'trendline' | 'horizontal-line' | 'vertical-line' | 'rectangle' | 'arrow' | 'path' | 'text' | 'fibonacci' | 'circle' | 'wave';
   
   // Visual properties
   color: string;
@@ -81,9 +80,27 @@ export interface Drawing {
   opacity: number;
   fill?: string;
   
+  // Chart position (permanent location - which candle and price level)
+  // Note: startTime/endTime are chart positions (which candles), NOT video timing
+  price?: number;
+  startPrice?: number;
+  endPrice?: number;
+  highPrice?: number;
+  lowPrice?: number;
+  startTime?: number;
+  endTime?: number;
+  
+  // Animation timing (independent from chart position)
+  animationStartTime?: number;
+  animationDuration?: number;
+  animationMode?: 'sequential' | 'body-growth' | 'wick-reveal' | 'live-formation' | 'group';
+  
   // Text-specific
   text?: string;
   fontSize?: number;
+  
+  // Legacy canvas coordinates (backward compat only)
+  points?: Array<{ x: number; y: number }>;
 }
 
 // Audio clip metadata

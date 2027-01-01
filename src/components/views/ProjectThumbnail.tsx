@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { priceToPixelY, timeToPixelX, calculatePriceRange, calculateTimeRange } from '@/src/utils/chartCoords';
+import { priceToPixelY, timeToPixelX, calculatePriceRange, calculateTimeRange, normalizeRect } from '@/src/utils/chartCoords';
 import type { SceneDocumentType } from '@chartflow/shared';
 
 interface ProjectThumbnailProps {
@@ -138,14 +138,15 @@ function ChartContent({ candles, drawings, viewWidth, viewHeight }: {
             const y2 = chartY + priceToPixelY(drawing.lowPrice, minPrice, maxPrice, chartHeight);
             const x1 = chartX + timeToPixelX(drawing.startTime || 0, minTime, maxTime, chartWidth);
             const x2 = chartX + timeToPixelX(drawing.endTime || maxTime, minTime, maxTime, chartWidth);
-            const h = y2 - y1;
-            const w = x2 - x1;
+            
+            const { y: rectY, height: h } = normalizeRect(y1, y2);
+            const w = Math.max(x2 - x1, 1);
             
             return (
               <rect
                 key={`drawing-${i}`}
                 x={x1}
-                y={y1}
+                y={rectY}
                 width={w}
                 height={h}
                 fill={color}
@@ -204,14 +205,14 @@ function ChartContent({ candles, drawings, viewWidth, viewHeight }: {
           const x = chartX + timeToPixelX(candleTime, minTime, maxTime, chartWidth);
           const bodyTop = chartY + priceToPixelY(Math.max(candle.open, candle.close), minPrice, maxPrice, chartHeight);
           const bodyBottom = chartY + priceToPixelY(Math.min(candle.open, candle.close), minPrice, maxPrice, chartHeight);
-          const bodyH = Math.max(bodyBottom - bodyTop, 1);
+          const { y: candleBodyY, height: candleBodyH } = normalizeRect(bodyTop, bodyBottom);
           const wickTop = chartY + priceToPixelY(candle.high, minPrice, maxPrice, chartHeight);
           const wickBottom = chartY + priceToPixelY(candle.low, minPrice, maxPrice, chartHeight);
 
           return (
             <g key={`candle-${i}`}>
               <line x1={x} y1={wickTop} x2={x} y2={wickBottom} stroke={wickColor} strokeWidth="1.2" />
-              <rect x={x - 2} y={bodyTop} width={4} height={bodyH} fill={bodyColor} rx="0.5" />
+              <rect x={x - 2} y={candleBodyY} width={4} height={candleBodyH} fill={bodyColor} rx="0.5" />
             </g>
           );
         })}

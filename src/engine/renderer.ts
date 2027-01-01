@@ -273,24 +273,31 @@ export function renderDrawing(
   ctx.lineWidth = drawing.lineWidth;
   ctx.globalAlpha = drawing.opacity;
 
+  const points = drawing.points;
+  if (!points) {
+    // No canvas points available; skip rendering
+    ctx.globalAlpha = 1;
+    return;
+  }
+
   switch (drawing.type) {
     case 'trendline':
-      if (drawing.points.length >= 2) {
+      if (points.length >= 2) {
         ctx.beginPath();
-        ctx.moveTo(drawing.points[0].x, drawing.points[0].y);
-        for (let i = 1; i < drawing.points.length; i++) {
-          ctx.lineTo(drawing.points[i].x, drawing.points[i].y);
+        ctx.moveTo(points[0].x, points[0].y);
+        for (let i = 1; i < points.length; i++) {
+          ctx.lineTo(points[i].x, points[i].y);
         }
         ctx.stroke();
       }
       break;
 
     case 'rectangle':
-      if (drawing.points.length >= 2) {
-        const x = Math.min(drawing.points[0].x, drawing.points[1].x);
-        const y = Math.min(drawing.points[0].y, drawing.points[1].y);
-        const w = Math.abs(drawing.points[1].x - drawing.points[0].x);
-        const h = Math.abs(drawing.points[1].y - drawing.points[0].y);
+      if (points.length >= 2) {
+        const x = Math.min(points[0].x, points[1].x);
+        const y = Math.min(points[0].y, points[1].y);
+        const w = Math.abs(points[1].x - points[0].x);
+        const h = Math.abs(points[1].y - points[0].y);
         if (drawing.fill) {
           ctx.fillStyle = drawing.fill;
           ctx.fillRect(x, y, w, h);
@@ -300,9 +307,9 @@ export function renderDrawing(
       break;
 
     case 'arrow':
-      if (drawing.points.length >= 2) {
-        const from = drawing.points[0];
-        const to = drawing.points[drawing.points.length - 1];
+      if (points.length >= 2) {
+        const from = points[0];
+        const to = points[points.length - 1];
         const headlen = 15;
         const angle = Math.atan2(to.y - from.y, to.x - from.x);
 
@@ -323,10 +330,10 @@ export function renderDrawing(
       break;
 
     case 'text':
-      if (drawing.points.length >= 1 && drawing.text) {
+      if (points.length >= 1 && drawing.text) {
         ctx.fillStyle = drawing.color;
         ctx.font = `${drawing.fontSize || 14}px "Inter"`;
-        ctx.fillText(drawing.text, drawing.points[0].x, drawing.points[0].y);
+        ctx.fillText(drawing.text, points[0].x, points[0].y);
       }
       break;
   }

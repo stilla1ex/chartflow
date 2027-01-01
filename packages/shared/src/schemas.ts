@@ -156,23 +156,33 @@ const CandleSchema = z.object({
 const DrawingSchema = z.object({
   id: z.string().uuid(),
   type: z.enum(['trendline', 'hline', 'vline', 'rectangle', 'arrow', 'circle', 'path', 'text', 'fib', 'wave']),
-  x: z.number().finite(),
-  y: z.number().finite(),
-  width: z.number().finite().nonnegative(),
-  height: z.number().finite().nonnegative(),
+  
+  // Visual properties
   color: z.string().regex(/^#[0-9A-F]{6}$/i),
   borderWidth: z.number().nonnegative(),
   opacity: z.number().min(0).max(1),
-  rotation: z.number().finite(),
   content: z.string().optional(),
-  // Optional price/time coordinates for CanvasStage rendering
+  
+  // Chart position (permanent location - which candle and price level)
+  // Note: startTime/endTime are chart positions, NOT video timing
   price: z.number().finite().optional(),
-  startTime: z.number().int().nonnegative().optional(),
-  endTime: z.number().int().nonnegative().optional(),
   startPrice: z.number().finite().optional(),
   endPrice: z.number().finite().optional(),
   highPrice: z.number().finite().optional(),
   lowPrice: z.number().finite().optional(),
+  startTime: z.number().int().nonnegative().optional(),
+  endTime: z.number().int().nonnegative().optional(),
+  
+  // Animation timing (independent from chart position)
+  animationStartTime: z.number().int().nonnegative().optional(),
+  animationDuration: z.number().int().positive().optional(),
+  
+  // Legacy canvas coordinates (deprecated, kept for backward compatibility only)
+  x: z.number().finite().optional(),
+  y: z.number().finite().optional(),
+  width: z.number().finite().nonnegative().optional(),
+  height: z.number().finite().nonnegative().optional(),
+  rotation: z.number().finite().optional(),
 });
 
 // Annotation (trading annotation)

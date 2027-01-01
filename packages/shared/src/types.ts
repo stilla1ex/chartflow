@@ -37,14 +37,32 @@ export interface DrawingObject {
     | 'text'
     | 'fib'
     | 'wave';
-  position: { x: number; y: number };
-  dimensions: { width: number; height: number };
+  
+  // Visual properties
   color: string;
   borderWidth: number;
   opacity: number;
-  rotation: number;
-  animations: Animation[];
   content?: string; // For text objects
+  
+  // Chart position (permanent location - which candle and price level)
+  // Note: startTime/endTime are chart positions (which candles), NOT video timing
+  price?: number;
+  startPrice?: number;
+  endPrice?: number;
+  highPrice?: number;
+  lowPrice?: number;
+  startTime?: number;
+  endTime?: number;
+  
+  // Animation timing (independent from chart position)
+  animationStartTime?: number;
+  animationDuration?: number;
+  
+  // Legacy canvas coordinates (backward compat only, not used for new drawings)
+  position?: { x: number; y: number };
+  dimensions?: { width: number; height: number };
+  rotation?: number;
+  animations?: Animation[];
 }
 
 // Annotations

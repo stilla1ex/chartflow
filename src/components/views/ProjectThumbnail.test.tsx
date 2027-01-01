@@ -1,6 +1,289 @@
 import { describe, it, expect } from 'vitest';
+import { render } from '@testing-library/react';
+import { ProjectThumbnail } from './ProjectThumbnail';
 
 describe('ProjectThumbnail', () => {
+  describe('SVG Rect Rendering - No Negative Heights', () => {
+    it('should render bullish candle bodies with positive height', () => {
+      const preview = {
+        candles: [
+          {
+            id: 'c1',
+            open: 1.08000,
+            high: 1.08200,
+            low: 1.07900,
+            close: 1.08100, // Bullish: close > open
+            start: 0,
+            duration: 500,
+            colors: { wick: '#26A69A', body: '#26A69A' },
+          },
+        ],
+        drawings: [],
+      };
+
+      const { container } = render(<ProjectThumbnail preview={preview} width={800} height={600} />);
+      const rects = container.querySelectorAll('rect');
+      
+      // Find candle body rect (has width=4, non-zero height)
+      let foundCandle = false;
+      rects.forEach(rect => {
+        const width = parseFloat(rect.getAttribute('width') || '0');
+        const height = parseFloat(rect.getAttribute('height') || '0');
+        if (width === 4) {
+          expect(height).toBeGreaterThanOrEqual(1);
+          expect(height).not.toBeNaN();
+          expect(Number.isFinite(height)).toBe(true);
+          foundCandle = true;
+        }
+      });
+      expect(foundCandle).toBe(true);
+    });
+
+    it('should render bearish candle bodies with positive height', () => {
+      const preview = {
+        candles: [
+          {
+            id: 'c2',
+            open: 1.08100,
+            high: 1.08300,
+            low: 1.08000,
+            close: 1.08050, // Bearish: close < open
+            start: 500,
+            duration: 500,
+            colors: { wick: '#EF4444', body: '#EF4444' },
+          },
+        ],
+        drawings: [],
+      };
+
+      const { container } = render(<ProjectThumbnail preview={preview} width={800} height={600} />);
+      const rects = container.querySelectorAll('rect');
+      
+      let foundCandle = false;
+      rects.forEach(rect => {
+        const width = parseFloat(rect.getAttribute('width') || '0');
+        const height = parseFloat(rect.getAttribute('height') || '0');
+        if (width === 4) {
+          expect(height).toBeGreaterThanOrEqual(1);
+          expect(height).not.toBeNaN();
+          foundCandle = true;
+        }
+      });
+      expect(foundCandle).toBe(true);
+    });
+
+    it('should render doji candle (open equals close) with minimum 1px height', () => {
+      const preview = {
+        candles: [
+          {
+            id: 'c3',
+            open: 1.08050,
+            high: 1.08150,
+            low: 1.07950,
+            close: 1.08050, // Doji: open === close
+            start: 1000,
+            duration: 500,
+            colors: { wick: '#26A69A', body: '#26A69A' },
+          },
+        ],
+        drawings: [],
+      };
+
+      const { container } = render(<ProjectThumbnail preview={preview} width={800} height={600} />);
+      const rects = container.querySelectorAll('rect');
+      
+      let foundCandle = false;
+      rects.forEach(rect => {
+        const width = parseFloat(rect.getAttribute('width') || '0');
+        const height = parseFloat(rect.getAttribute('height') || '0');
+        if (width === 4) {
+          expect(height).toBe(1); // Should be exactly 1px minimum
+          foundCandle = true;
+        }
+      });
+      expect(foundCandle).toBe(true);
+    });
+
+    it('should render zone rectangles (highPrice/lowPrice) with positive height', () => {
+      const preview = {
+        candles: [
+          {
+            id: 'c1',
+            open: 1.08000,
+            high: 1.08200,
+            low: 1.07900,
+            close: 1.08100,
+            start: 0,
+            duration: 500,
+          },
+        ],
+        drawings: [
+          {
+            id: 'd1',
+            type: 'rectangle',
+            highPrice: 1.08200,
+            lowPrice: 1.08000,
+            startTime: 0,
+            endTime: 500,
+            color: '#EF4444',
+            opacity: 0.2,
+            borderWidth: 1,
+          },
+        ],
+      };
+
+      const { container } = render(<ProjectThumbnail preview={preview} width={800} height={600} />);
+      const rects = container.querySelectorAll('rect');
+      
+      let foundZone = false;
+      rects.forEach(rect => {
+        const height = parseFloat(rect.getAttribute('height') || '0');
+        const rx = rect.getAttribute('rx');
+        // Zone rects have rx="1" and height > 1
+        if (rx === '1' && height > 1) {
+          expect(height).toBeGreaterThan(0);
+          expect(height).not.toBeNaN();
+          foundZone = true;
+        }
+      });
+      expect(foundZone).toBe(true);
+    });
+
+    it('should render multiple candles with all heights positive', () => {
+      const preview = {
+        candles: [
+          {
+            id: 'c1',
+            open: 1.08000,
+            high: 1.08100,
+            low: 1.07900,
+            close: 1.08050,
+            start: 0,
+            duration: 500,
+          },
+          {
+            id: 'c2',
+            open: 1.08050,
+            high: 1.08200,
+            low: 1.08000,
+            close: 1.08150,
+            start: 500,
+            duration: 500,
+          },
+          {
+            id: 'c3',
+            open: 1.08150,
+            high: 1.08300,
+            low: 1.08100,
+            close: 1.08100, // Doji
+            start: 1000,
+            duration: 500,
+          },
+        ],
+        drawings: [],
+      };
+
+      const { container } = render(<ProjectThumbnail preview={preview} width={800} height={600} />);
+      const rects = container.querySelectorAll('rect');
+      
+      let candleCount = 0;
+      rects.forEach(rect => {
+        const width = parseFloat(rect.getAttribute('width') || '0');
+        const height = parseFloat(rect.getAttribute('height') || '0');
+        if (width === 4) {
+          expect(height).toBeGreaterThanOrEqual(1);
+          expect(height).not.toBeNaN();
+          candleCount++;
+        }
+      });
+      expect(candleCount).toBe(3);
+    });
+
+    it('should render candle body positioned between open and close', () => {
+      const preview = {
+        candles: [
+          {
+            id: 'c1',
+            open: 1.08000,
+            high: 1.08100,
+            low: 1.07900,
+            close: 1.08050,
+            start: 0,
+            duration: 500,
+          },
+        ],
+        drawings: [],
+      };
+
+      const { container } = render(<ProjectThumbnail preview={preview} width={1000} height={1000} />);
+      const svg = container.querySelector('svg');
+      const viewBox = svg?.getAttribute('viewBox');
+      
+      // Parse viewBox to get dimensions
+      const [, , viewWidth, viewHeight] = viewBox?.split(' ').map(Number) || [0, 0, 1000, 1000];
+      
+      const rects = container.querySelectorAll('rect');
+      rects.forEach(rect => {
+        const width = parseFloat(rect.getAttribute('width') || '0');
+        const height = parseFloat(rect.getAttribute('height') || '0');
+        
+        if (width === 4) {
+          // Candle body rect - verify position is valid
+          const y = parseFloat(rect.getAttribute('y') || '0');
+          expect(y).toBeGreaterThanOrEqual(0);
+          expect(y + height).toBeLessThanOrEqual(viewHeight);
+          expect(height).toBeGreaterThanOrEqual(1);
+        }
+      });
+    });
+
+    it('should not produce any rect with NaN dimensions', () => {
+      const preview = {
+        candles: [
+          {
+            id: 'c1',
+            open: 1.08000,
+            high: 1.08100,
+            low: 1.07900,
+            close: 1.08050,
+            start: 0,
+            duration: 500,
+          },
+        ],
+        drawings: [
+          {
+            id: 'd1',
+            type: 'rectangle',
+            highPrice: 1.08100,
+            lowPrice: 1.08000,
+            startTime: 0,
+            endTime: 500,
+            color: '#EF4444',
+            opacity: 0.2,
+            borderWidth: 1,
+          },
+        ],
+      };
+
+      const { container } = render(<ProjectThumbnail preview={preview} width={800} height={600} />);
+      const rects = container.querySelectorAll('rect');
+      
+      rects.forEach(rect => {
+        const x = rect.getAttribute('x');
+        const y = rect.getAttribute('y');
+        const width = rect.getAttribute('width');
+        const height = rect.getAttribute('height');
+        
+        if (x && y && width && height) {
+          expect(isNaN(parseFloat(x))).toBe(false);
+          expect(isNaN(parseFloat(y))).toBe(false);
+          expect(isNaN(parseFloat(width))).toBe(false);
+          expect(isNaN(parseFloat(height))).toBe(false);
+        }
+      });
+    });
+  });
+
   describe('Preview Data Rendering', () => {
     it('should produce different rendering for different preview data', () => {
       const preview1 = {

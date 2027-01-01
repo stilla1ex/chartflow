@@ -73,21 +73,35 @@ export function sceneToProject(scene: SceneDocumentType, projectData: ProjectDat
 
         // Attach drawings
         if (scene.drawings.length > 0) {
-          track.drawings = scene.drawings.map(d => ({
-            source: d,
-            id: d.id,
-            type: (d.type === 'hline' ? 'horizontal-line' : d.type === 'vline' ? 'vertical-line' : d.type === 'fib' ? 'fibonacci' : d.type) as 'trendline' | 'horizontal-line' | 'vertical-line' | 'rectangle' | 'arrow' | 'path' | 'text' | 'fibonacci',
-            points: [
-              { x: d.x, y: d.y },
-              { x: d.x + d.width, y: d.y + d.height },
-            ],
-            color: d.color,
-            lineWidth: d.borderWidth,
-            opacity: d.opacity,
-            fill: undefined,
-            text: d.content,
-            fontSize: 12,
-          }));
+          track.drawings = scene.drawings.map(d => {
+            const drawing = d as any; // Cast to allow all fields
+            return {
+              id: drawing.id,
+              type: (drawing.type === 'hline' ? 'horizontal-line' : drawing.type === 'vline' ? 'vertical-line' : drawing.type === 'fib' ? 'fibonacci' : drawing.type) as 'trendline' | 'horizontal-line' | 'vertical-line' | 'rectangle' | 'arrow' | 'path' | 'text' | 'fibonacci' | 'circle' | 'wave',
+              color: drawing.color,
+              lineWidth: drawing.borderWidth,
+              opacity: drawing.opacity,
+              fill: undefined,
+              text: drawing.content,
+              fontSize: 12,
+              // Chart position fields (preserved as-is)
+              price: drawing.price,
+              startPrice: drawing.startPrice,
+              endPrice: drawing.endPrice,
+              highPrice: drawing.highPrice,
+              lowPrice: drawing.lowPrice,
+              startTime: drawing.startTime,
+              endTime: drawing.endTime,
+              // Animation timing fields
+              animationStartTime: drawing.animationStartTime,
+              animationDuration: drawing.animationDuration,
+              // Legacy canvas fields (kept for backward compatibility)
+              points: drawing.x !== undefined && drawing.y !== undefined ? [
+                { x: drawing.x, y: drawing.y },
+                { x: drawing.x + (drawing.width || 0), y: drawing.y + (drawing.height || 0) },
+              ] : undefined,
+            };
+          });
         }
 
         // Attach annotations
@@ -160,9 +174,6 @@ export function projectToScene(project: Project, projectId: string, sceneId: str
       .flatMap((t) => (t.drawings ? t.drawings : []))
       .filter(d => d)
       .map((d) => {
-        const { source } = d as typeof d & { source?: SceneDocumentType['drawings'][number] };
-        if (source) return source;
-
         // Convert from project format back to scene format
         let sceneType: 'trendline' | 'hline' | 'vline' | 'rectangle' | 'arrow' | 'circle' | 'path' | 'text' | 'fib' | 'wave';
         if (d.type === 'horizontal-line') {
@@ -175,19 +186,31 @@ export function projectToScene(project: Project, projectId: string, sceneId: str
           sceneType = d.type as any;
         }
         
-        return {
+        // Save chart position fields (not canvas pixels)
+        const result: any = {
           id: d.id,
           type: sceneType,
-          x: d.points?.[0]?.x ?? 0,
-          y: d.points?.[0]?.y ?? 0,
-          width: (d.points?.reduce((max, p) => Math.max(max, p.x), 0) ?? 0) - (d.points?.reduce((min, p) => Math.min(min, p.x), 0) ?? 0),
-          height: (d.points?.reduce((max, p) => Math.max(max, p.y), 0) ?? 0) - (d.points?.reduce((min, p) => Math.min(min, p.y), 0) ?? 0),
           color: d.color || '#000000',
           borderWidth: d.lineWidth !== undefined ? d.lineWidth : 1,
           opacity: d.opacity !== undefined ? d.opacity : 1,
-          rotation: 0,
           content: d.text,
+          // Chart position fields (source of truth)
+          price: d.price,
+          startPrice: d.startPrice,
+          endPrice: d.endPrice,
+          highPrice: d.highPrice,
+          lowPrice: d.lowPrice,
+          startTime: d.startTime,
+          endTime: d.endTime,
+          // Animation timing fields
+          animationStartTime: d.animationStartTime,
+          animationDuration: d.animationDuration,
         };
+        
+        // Remove undefined fields to keep JSON clean
+        Object.keys(result).forEach(key => result[key] === undefined && delete result[key]);
+        
+        return result;
       }),
     annotations: project.tracks
       .flatMap((t) => (t.annotations ? t.annotations : []))

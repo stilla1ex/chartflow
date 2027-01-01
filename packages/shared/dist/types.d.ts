@@ -24,20 +24,29 @@ export interface Candle {
 export interface DrawingObject {
     id: string;
     type: 'trendline' | 'hline' | 'vline' | 'rectangle' | 'arrow' | 'circle' | 'path' | 'text' | 'fib' | 'wave';
-    position: {
-        x: number;
-        y: number;
-    };
-    dimensions: {
-        width: number;
-        height: number;
-    };
     color: string;
     borderWidth: number;
     opacity: number;
-    rotation: number;
-    animations: Animation[];
     content?: string;
+    price?: number;
+    startPrice?: number;
+    endPrice?: number;
+    highPrice?: number;
+    lowPrice?: number;
+    startTime?: number;
+    endTime?: number;
+    animationStartTime?: number;
+    animationDuration?: number;
+    position?: {
+        x: number;
+        y: number;
+    };
+    dimensions?: {
+        width: number;
+        height: number;
+    };
+    rotation?: number;
+    animations?: Animation[];
 }
 export interface Annotation {
     id: string;

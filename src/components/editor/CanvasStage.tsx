@@ -2,7 +2,7 @@
 
 import React, { useMemo, useRef, useEffect, useState } from 'react';
 import { useChartStore } from '@/src/store/useChartStore';
-import { priceToPixelY, timeToPixelX, calculatePriceRange, calculateTimeRange } from '@/src/utils/chartCoords';
+import { priceToPixelY, timeToPixelX, calculatePriceRange, calculateTimeRange, normalizeRect } from '@/src/utils/chartCoords';
 import { calculateAnimationFrame, hasAnimationStarted } from '@/src/utils/animationEngine';
 import { SelectionPopup } from './SelectionPopup';
 
@@ -192,9 +192,8 @@ function ChartSVG({ candles, drawings, width, height, viewWidth, viewHeight, sel
             const endTime = animatedDrawing.animatedEndTime ?? drawing.endTime ?? maxTime;
             const x2 = chartX + timeToPixelX(endTime, minTime, maxTime, chartWidth);
             
-            // Ensure positive dimensions
-            const h = Math.abs(y2 - y1);
-            const w = Math.max(0, x2 - x1);
+            const { y: rectY, height: h } = normalizeRect(y1, y2);
+            const w = Math.max(x2 - x1, 1);
             
             // Skip if dimensions are too small or invalid
             if (w <= 0 || h <= 0) {
@@ -205,7 +204,7 @@ function ChartSVG({ candles, drawings, width, height, viewWidth, viewHeight, sel
               <g key={`drawing-${i}`}>
                 <rect
                   x={x1}
-                  y={y1}
+                  y={rectY}
                   width={w}
                   height={h}
                   fill={color}
@@ -217,7 +216,7 @@ function ChartSVG({ candles, drawings, width, height, viewWidth, viewHeight, sel
                 {drawing.content && w > 30 && (
                   <text
                     x={x1 + w / 2}
-                    y={y1 - 3}
+                    y={rectY - 3}
                     textAnchor="middle"
                     fill={color}
                     fontSize="10"
@@ -303,7 +302,7 @@ function ChartSVG({ candles, drawings, width, height, viewWidth, viewHeight, sel
           const x = chartX + timeToPixelX(candleTime, minTime, maxTime, chartWidth);
           const bodyTop = chartY + priceToPixelY(Math.max(candle.open, displayClose), minPrice, maxPrice, chartHeight);
           const bodyBottom = chartY + priceToPixelY(Math.min(candle.open, displayClose), minPrice, maxPrice, chartHeight);
-          const bodyH = Math.max(bodyBottom - bodyTop, 1);
+          const { y: candleBodyY, height: candleBodyH } = normalizeRect(bodyTop, bodyBottom);
           const wickTop = chartY + priceToPixelY(displayHigh, minPrice, maxPrice, chartHeight);
           const wickBottom = chartY + priceToPixelY(displayLow, minPrice, maxPrice, chartHeight);
           const isSelected = candle.id === selectedCandleId;
@@ -313,17 +312,22 @@ function ChartSVG({ candles, drawings, width, height, viewWidth, viewHeight, sel
               {/* Selection box */}
               {isSelected && (
                 <>
-                  <rect 
-                    x={x - 6} 
-                    y={wickTop - 2} 
-                    width={12} 
-                    height={wickBottom - wickTop + 4} 
-                    fill="none" 
-                    stroke="#3B82F6" 
-                    strokeWidth="1.5" 
-                    rx="2"
-                    pointerEvents="none"
-                  />
+                  {(() => {
+                    const { y: boxY, height: boxH } = normalizeRect(wickTop, wickBottom);
+                    return (
+                      <rect 
+                        x={x - 6} 
+                        y={boxY - 2} 
+                        width={12} 
+                        height={boxH + 4} 
+                        fill="none" 
+                        stroke="#3B82F6" 
+                        strokeWidth="1.5" 
+                        rx="2"
+                        pointerEvents="none"
+                      />
+                    );
+                  })()}
                   {/* Label */}
                   <g>
                     <rect
@@ -350,18 +354,23 @@ function ChartSVG({ candles, drawings, width, height, viewWidth, viewHeight, sel
                 </>
               )}
               {/* Clickable area */}
-              <rect
-                x={x - 6}
-                y={wickTop}
-                width={12}
-                height={wickBottom - wickTop}
-                fill="transparent"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onCandleClick(candle.id, e);
-                }}
-                style={{ cursor: 'pointer' }}
-              />
+              {(() => {
+                const { y: clickY, height: clickH } = normalizeRect(wickTop, wickBottom);
+                return (
+                  <rect
+                    x={x - 6}
+                    y={clickY}
+                    width={12}
+                    height={clickH}
+                    fill="transparent"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onCandleClick(candle.id, e);
+                    }}
+                    style={{ cursor: 'pointer' }}
+                  />
+                );
+              })()}
               {/* Wick */}
               <line 
                 x1={x} 
@@ -376,9 +385,9 @@ function ChartSVG({ candles, drawings, width, height, viewWidth, viewHeight, sel
               {/* Body */}
               <rect 
                 x={x - 2} 
-                y={bodyTop} 
+                y={candleBodyY} 
                 width={4} 
-                height={bodyH} 
+                height={candleBodyH} 
                 fill={bodyColor} 
                 rx="0.5"
                 pointerEvents="none"

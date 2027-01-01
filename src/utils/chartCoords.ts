@@ -88,3 +88,20 @@ export function calculateTimeRange(
   
   return [minTime - padding, maxTime + padding];
 }
+
+/**
+ * Normalize rectangle coordinates to ensure positive dimensions
+ * Since priceToPixelY inverts the axis (high prices = lower y values),
+ * y1 and y2 may be reversed. This helper ensures y is at the top
+ * and height is always positive (minimum 1px).
+ * 
+ * @param y1 - First Y coordinate (often from higher price)
+ * @param y2 - Second Y coordinate (often from lower price)
+ * @returns { y: topmost y, height: positive height }
+ */
+export function normalizeRect(y1: number, y2: number): { y: number; height: number } {
+  const minY = Math.min(y1, y2);
+  const maxY = Math.max(y1, y2);
+  const height = Math.max(maxY - minY, 1);
+  return { y: minY, height };
+}
