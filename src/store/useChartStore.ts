@@ -41,7 +41,6 @@ interface ChartStoreState {
   addCandles: (trackId: string, candles: Partial<OHLCCandle>[]) => void;
   updateCandle: (trackId: string, candleId: string, updates: Partial<OHLCCandle>) => void;
   deleteCandle: (trackId: string, candleId: string) => void;
-  duplicateCandle: (trackId: string, candleId: string) => void;
   getCandlesForTrack: (trackId: string) => OHLCCandle[];
   addAnnotation: (trackId: string, annotation: Annotation) => void;
   updateAnnotation: (trackId: string, annotationId: string, updates: Partial<Annotation>) => void;
@@ -351,38 +350,6 @@ export const useChartStore = create<ChartStoreState>()(
               ? { ...t, candles: t.candles.filter((c) => c.id !== candleId) }
               : t
           ),
-          updatedAt: Date.now(),
-        };
-        const newHistory = state.history.slice(0, state.historyIndex + 1);
-        newHistory.push(cloneProject(updated));
-        return markModified({
-          currentProject: updated,
-          history: newHistory,
-          historyIndex: newHistory.length - 1,
-        });
-      });
-      get().saveToLocalStorage();
-    },
-
-    duplicateCandle: (trackId: string, candleId: string) => {
-      set((state) => {
-        if (!state.currentProject) return state;
-        const updated = {
-          ...state.currentProject,
-          tracks: state.currentProject.tracks.map((t) => {
-            if (t.id === trackId && t.type === 'candles' && t.candles) {
-              const candleToClone = t.candles.find((c) => c.id === candleId);
-              if (candleToClone) {
-                const clonedCandle = {
-                  ...candleToClone,
-                  id: `candle-${Date.now()}`,
-                  start: candleToClone.start + candleToClone.duration,
-                };
-                return { ...t, candles: [...t.candles, clonedCandle] };
-              }
-            }
-            return t;
-          }),
           updatedAt: Date.now(),
         };
         const newHistory = state.history.slice(0, state.historyIndex + 1);

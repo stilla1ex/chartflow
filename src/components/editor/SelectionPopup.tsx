@@ -77,6 +77,16 @@ const styles = `
     color: #EF4444;
   }
 
+  .popup-btn-icon:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .popup-btn-icon:disabled:hover {
+    background-color: transparent;
+    color: #7C848F;
+  }
+
   .popup-btn-icon svg {
     width: 16px;
     height: 16px;
@@ -315,7 +325,7 @@ export function SelectionPopup({ candleId, position, onClose }: SelectionPopupPr
     for (const track of currentProject.tracks) {
       if (track.type === 'candles' && track.candles) {
         const candle = track.candles.find((c) => c.id === candleId);
-        if (candle) return { candle, trackId: track.id };
+        if (candle) return { candle, trackId: track.id, index: track.candles.findIndex((c) => c.id === candleId) };
       }
     }
     return null;
@@ -323,6 +333,7 @@ export function SelectionPopup({ candleId, position, onClose }: SelectionPopupPr
 
   const candle = selectedCandle?.candle;
   const trackId = selectedCandle?.trackId;
+  const candleIndex = selectedCandle?.index ?? -1;
 
   // Local state for editing
   const [open, setOpen] = useState(candle?.open.toFixed(5) || '');
@@ -540,10 +551,10 @@ export function SelectionPopup({ candleId, position, onClose }: SelectionPopupPr
         {/* Header */}
         <div className="popup-header" onMouseDown={handleHeaderMouseDown}>
           <div className="popup-header-title">
-            Candle #{candleId ? '?' : '?'} {bullish ? '📈' : '📉'}
+            Candle #{candleIndex + 1} {bullish ? '📈' : '📉'}
           </div>
           <div className="popup-header-icons">
-            <button className="popup-btn-icon" onClick={handleDuplicate} title="Duplicate">
+            <button className="popup-btn-icon" onClick={handleDuplicate} title="Duplicate" disabled>
               <Copy />
             </button>
             <button className="popup-btn-icon delete" onClick={handleDelete} title="Delete">

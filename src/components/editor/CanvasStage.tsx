@@ -4,7 +4,7 @@ import React, { useMemo, useRef, useEffect, useState } from 'react';
 import { useChartStore } from '@/src/store/useChartStore';
 import { priceToPixelY, timeToPixelX, calculatePriceRange, calculateTimeRange } from '@/src/utils/chartCoords';
 import { calculateAnimationFrame, hasAnimationStarted } from '@/src/utils/animationEngine';
-import { ItemPopup } from './ItemPopup';
+import { SelectionPopup } from './SelectionPopup';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -467,13 +467,14 @@ const css = `
   }
 `;
 
-export function CanvasStage() {
+export function CanvasStage({ activeTool = 'Select/Move' }: { activeTool?: string }) {
   const currentProject = useChartStore((s) => s.currentProject);
   const selectedCandleId = useChartStore((s) => s.selectedCandleId);
   const selectCandle = useChartStore((s) => s.selectCandle);
   const clearSelection = useChartStore((s) => s.clearSelection);
   const currentTime = useChartStore((s) => s.currentTime);
   const containerRef = useRef<HTMLDivElement>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
   const [containerSize, setContainerSize] = useState({ width: 800, height: 600 });
   const [popupPos, setPopupPos] = useState({ x: 0, y: 0 });
   const [showPopup, setShowPopup] = useState(false);
@@ -572,6 +573,7 @@ export function CanvasStage() {
       <style>{css}</style>
       <div className="canvas-stage" ref={containerRef}>
         <div
+          ref={frameRef}
           className="canvas-stage-frame"
           style={{
             width: `${frameWidth}px`,
@@ -602,10 +604,13 @@ export function CanvasStage() {
         </div>
       </div>
       {showPopup && selectedCandleId && (
-        <ItemPopup
+        <SelectionPopup
           candleId={selectedCandleId}
           position={popupPos}
-          onClose={() => setShowPopup(false)}
+          onClose={() => {
+            setShowPopup(false);
+            clearSelection();
+          }}
         />
       )}
     </>

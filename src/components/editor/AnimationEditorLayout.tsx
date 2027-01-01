@@ -270,12 +270,12 @@ const css = `
 `;
 
 export function AnimationEditorLayout({ rightSlot }: { rightSlot?: React.ReactNode }) {
-  const [activeTool, setActiveTool] = useState('select');
-
   // Initialize autosave
   useAutoSave();
 
   // Store subscriptions
+  const activeTool = useChartStore((state) => state.activeTool);
+  const setActiveTool = useChartStore((state) => state.setActiveTool);
   const currentProject = useChartStore((state) => state.currentProject);
   const isPlaying = useChartStore((state) => state.isPlaying);
   const currentTime = useChartStore((state) => state.currentTime);
@@ -297,6 +297,23 @@ export function AnimationEditorLayout({ rightSlot }: { rightSlot?: React.ReactNo
 
   const handleToolChange = (tool: string) => {
     setActiveTool(tool);
+    
+    // Create a new candle when "Candlestick Builder" tool is selected
+    if (tool === 'Candlestick Builder') {
+      const candlesTrack = currentProject?.tracks.find((t) => t.type === 'candles');
+      if (candlesTrack && candlesTrack.candles && candlesTrack.candles.length > 0) {
+        const lastCandle = candlesTrack.candles[candlesTrack.candles.length - 1];
+        const newCandle = {
+          id: `candle-${Date.now()}`,
+          open: lastCandle.close, // New candle's open = previous candle's close
+          high: lastCandle.close + 0.0005,
+          low: lastCandle.close - 0.0005,
+          close: lastCandle.close + 0.0002,
+          timestamp: Date.now(),
+        };
+        useChartStore.getState().addCandles(candlesTrack.id, [newCandle]);
+      }
+    }
   };
 
   // Playback loop using requestAnimationFrame
@@ -439,7 +456,7 @@ export function AnimationEditorLayout({ rightSlot }: { rightSlot?: React.ReactNo
         <div className="ae-mid">
           <ToolSidebar activeTool={activeTool} onToolChange={handleToolChange} />
           <div className="ae-center">
-            <CanvasStage />
+            <CanvasStage activeTool={activeTool} />
           </div>
         </div>
 
