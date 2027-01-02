@@ -1,0 +1,599 @@
+/**
+ * ChartFlow Editor Theme Variables
+ * Based on the specification color scheme
+ */
+
+.editor-root {
+  /* Colors - Dark FinTech Slate */
+  --editor-app: #0F1319;
+  --editor-app-alt: #161B22;
+  --editor-panels: #1C222B;
+  --editor-raised: #1C222B;
+  --editor-hover: #262F3D;
+  --editor-borders: #262F3D;
+  --editor-text: #FFFFFF;
+  --editor-muted: #94A3B8;
+  
+  /* Accents */
+  --editor-accent-cyan: #00FFCC;
+  --editor-accent-cyan-bg: rgba(0, 255, 204, 0.12);
+  --editor-accent-purple: #6B5BFF;
+  --editor-text-clips: #6B5BFF;
+  --editor-selection: #00FFCC;
+  
+  /* Trading Colors */
+  --editor-bullish: #10B981;
+  --editor-bearish: #EF4444;
+  
+  /* Border Radius */
+  --editor-radius-control: 6px;
+  --editor-radius-panel: 10px;
+  
+  /* Spacing */
+  --editor-gap: 6px;
+  
+  /* Shadows */
+  --editor-shadow-floating: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --editor-shadow-menu: 0 12px 32px rgba(0, 0, 0, 0.55);
+  --editor-shadow-active-tool: 0 0 0 2px var(--editor-accent-cyan), 0 0 16px rgba(0, 255, 204, 0.4);
+  --editor-shadow-glow: 0 0 20px rgba(0, 255, 204, 0.3);
+  
+  /* Typography */
+  --editor-font-ui: 'Inter', 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  --editor-font-mono: 'JetBrains Mono', 'Menlo', 'Monaco', 'Courier New', monospace;
+  
+  /* Layout dimensions */
+  --editor-header-height: 48px;
+  --editor-rail-width: 72px;
+  --editor-side-panel-width: 300px;
+  --editor-inspector-width: 320px;
+  --editor-timeline-height: 270px;
+}
+
+/* Responsive timeline height */
+@media (min-height: 900px) {
+  .editor-root {
+    --editor-timeline-height: 300px;
+  }
+}
+
+@media (min-width: 1280px) and (max-width: 1599px) {
+  .editor-root {
+    --editor-side-panel-width: 260px;
+    --editor-inspector-width: 280px;
+  }
+}
+
+/* Editor Root Container */
+.editor-root {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  background-color: #0E1013;
+  color: var(--editor-text);
+  font-family: var(--editor-font-ui);
+  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+/* Editor Header */
+.editor-header {
+  height: var(--editor-header-height);
+  background-color: var(--editor-panels);
+  border-bottom: 1px solid var(--editor-borders);
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  gap: 12px;
+  flex-shrink: 0;
+  z-index: 100;
+}
+
+/* Editor Main Layout */
+.editor-main {
+  flex: 1;
+  display: flex;
+  overflow: hidden;
+  gap: var(--editor-gap);
+  padding: 6px 8px 8px 8px;
+  padding-top: calc(6px + env(safe-area-inset-top));
+  padding-right: calc(8px + env(safe-area-inset-right));
+  padding-bottom: calc(8px + env(safe-area-inset-bottom));
+  padding-left: calc(8px + env(safe-area-inset-left));
+  min-height: 0;
+  min-width: 0;
+}
+
+/* Icon Rail */
+.editor-rail {
+  width: var(--editor-rail-width);
+  background-color: var(--editor-panels);
+  border-radius: var(--editor-radius-panel);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 12px 0;
+  gap: 4px;
+  flex-shrink: 0;
+  overflow-y: auto;
+}
+
+/* Side Panel */
+.editor-side-panel {
+  width: var(--editor-side-panel-width);
+  background-color: var(--editor-panels);
+  border-radius: var(--editor-radius-panel);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+/* Canvas Area */
+.editor-canvas-container {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--editor-gap);
+  min-width: 0;
+  min-height: 0;
+}
+
+.editor-canvas {
+  flex: 1;
+  background-color: var(--editor-panels);
+  border-radius: var(--editor-radius-panel);
+  position: relative;
+  overflow: hidden;
+  min-height: 0;
+  min-width: 0;
+}
+
+/* Inspector Panel */
+.editor-inspector {
+  width: var(--editor-inspector-width);
+  background-color: var(--editor-panels);
+  border-radius: var(--editor-radius-panel);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+/* Timeline */
+.editor-timeline-wrapper {
+  flex-shrink: 0;
+  padding: 0 8px 8px 8px;
+  padding-right: calc(8px + env(safe-area-inset-right));
+  padding-bottom: calc(8px + env(safe-area-inset-bottom));
+  padding-left: calc(8px + env(safe-area-inset-left));
+}
+
+.editor-timeline {
+  height: var(--editor-timeline-height);
+  background-color: var(--editor-panels);
+  border-radius: var(--editor-radius-panel);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Rail Button */
+.rail-button {
+  width: 56px;
+  height: 56px;
+  background: transparent;
+  border: none;
+  border-radius: var(--editor-radius-control);
+  color: var(--editor-muted);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px;
+  transition: all 0.15s ease;
+  font-size: 9px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.rail-button:hover {
+  background-color: var(--editor-hover);
+  color: var(--editor-text);
+}
+
+.rail-button.active {
+  background-color: var(--editor-accent-cyan-bg);
+  color: var(--editor-accent-cyan);
+  box-shadow: var(--editor-shadow-active-tool);
+  position: relative;
+}
+
+.rail-button.active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 32px;
+  background: var(--editor-accent-cyan);
+  border-radius: 0 2px 2px 0;
+}
+
+.rail-button svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* Panel Header */
+.panel-header {
+  height: 48px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--editor-borders);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+
+.panel-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--editor-text);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* Panel Content */
+.panel-content {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 16px;
+}
+
+/* Tabs */
+.tabs {
+  display: flex;
+  gap: 2px;
+  border-bottom: 1px solid var(--editor-borders);
+  padding: 0 8px;
+  flex-shrink: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.tab {
+  padding: 10px 12px;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--editor-muted);
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 500;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.tab:hover {
+  color: var(--editor-text);
+}
+
+.tab.active {
+  color: var(--editor-accent-cyan);
+  border-bottom-color: var(--editor-accent-cyan);
+}
+
+/* Button Styles */
+.editor-button {
+  padding: 8px 16px;
+  background-color: var(--editor-raised);
+  border: 1px solid var(--editor-borders);
+  border-radius: var(--editor-radius-control);
+  color: var(--editor-text);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  transition: all 0.15s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.editor-button:hover {
+  background-color: var(--editor-hover);
+  border-color: var(--editor-accent-teal);
+}
+
+.editor-button.primary {
+  background-color: var(--editor-accent-cyan);
+  border-color: var(--editor-accent-cyan);
+  color: #000;
+  font-weight: 600;
+}
+
+.editor-button.primary:hover {
+  background-color: #00E6B8;
+  border-color: #00E6B8;
+  box-shadow: var(--editor-shadow-glow);
+}
+
+/* Icon Button */
+.icon-button {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  background-color: transparent;
+  border: none;
+  border-radius: var(--editor-radius-control);
+  color: var(--editor-muted);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+}
+
+.icon-button:hover {
+  background-color: var(--editor-hover);
+  color: var(--editor-text);
+}
+
+.icon-button.active {
+  background-color: var(--editor-accent-cyan-bg);
+  color: var(--editor-accent-cyan);
+  box-shadow: var(--editor-shadow-active-tool);
+}
+
+/* Input */
+.editor-input {
+  padding: 8px 12px;
+  background-color: var(--editor-raised);
+  border: 1px solid var(--editor-borders);
+  border-radius: var(--editor-radius-control);
+  color: var(--editor-text);
+  font-size: 12px;
+  font-family: var(--editor-font-ui);
+  outline: none;
+  transition: all 0.15s ease;
+}
+
+.editor-input:focus {
+  border-color: var(--editor-accent-cyan);
+  box-shadow: 0 0 0 1px var(--editor-accent-cyan);
+}
+
+.editor-input::placeholder {
+  color: var(--editor-muted);
+}
+
+/* Search Input */
+.search-input {
+  width: 100%;
+  padding: 8px 12px 8px 36px;
+  background-color: var(--editor-raised);
+  border: 1px solid var(--editor-borders);
+  border-radius: var(--editor-radius-control);
+  color: var(--editor-text);
+  font-size: 12px;
+  outline: none;
+}
+
+.search-container {
+  position: relative;
+}
+
+.search-icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--editor-muted);
+  width: 16px;
+  height: 16px;
+}
+
+/* Scrollbar Styling */
+.editor-root ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.editor-root ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.editor-root ::-webkit-scrollbar-thumb {
+  background: var(--editor-raised);
+  border-radius: 4px;
+}
+
+.editor-root ::-webkit-scrollbar-thumb:hover {
+  background: var(--editor-hover);
+}
+
+/* Utility Classes */
+.text-mono {
+  font-family: var(--editor-font-mono);
+}
+
+.text-muted {
+  color: var(--editor-muted);
+}
+
+.divider {
+  width: 1px;
+  height: 20px;
+  background-color: var(--editor-borders);
+}
+
+/* Badge / Pill Styles */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px;
+  border-radius: 16px;
+  font-size: 11px;
+  font-weight: 500;
+  border: 1px solid var(--editor-borders);
+  background-color: var(--editor-raised);
+  color: var(--editor-text);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.badge:hover {
+  border-color: var(--editor-accent-cyan);
+  background-color: var(--editor-accent-cyan-bg);
+  color: var(--editor-accent-cyan);
+}
+
+.badge.active {
+  border-color: var(--editor-accent-cyan);
+  background-color: var(--editor-accent-cyan-bg);
+  color: var(--editor-accent-cyan);
+}
+
+.badge.purple {
+  border-color: var(--editor-accent-purple);
+  background-color: rgba(107, 91, 255, 0.12);
+  color: var(--editor-accent-purple);
+}
+
+/* Section Heading */
+.section-heading {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--editor-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin: 16px 0 8px;
+}
+
+/* Grid Layouts */
+.badge-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px;
+}
+
+/* Timeline Styles */
+.timeline-clip {
+  position: absolute;
+  height: 48px;
+  border-radius: 4px;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.timeline-clip.text {
+  background: linear-gradient(135deg, var(--editor-accent-purple) 0%, rgba(107, 91, 255, 0.6) 100%);
+  border-color: var(--editor-accent-purple);
+}
+
+.timeline-clip.active {
+  border-color: var(--editor-accent-cyan);
+  box-shadow: 0 0 0 2px var(--editor-accent-cyan), 0 4px 12px rgba(0, 255, 204, 0.3);
+}
+
+.timeline-clip-label {
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 500;
+  color: #fff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Hide Scrollbar Utility */
+.hide-scrollbar {
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE and Edge */
+}
+
+.hide-scrollbar::-webkit-scrollbar {
+  display: none; /* Chrome, Safari, Opera */
+}
+
+/* Panel Action Button */
+.panel-action-button {
+  width: 100%;
+  padding: 12px 16px;
+  background-color: var(--editor-raised);
+  border: 1px solid var(--editor-borders);
+  border-radius: var(--editor-radius-control);
+  color: var(--editor-text);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  text-align: left;
+  transition: all 0.15s ease;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.panel-action-button:hover {
+  background-color: var(--editor-hover);
+  border-color: var(--editor-accent-cyan);
+  color: var(--editor-accent-cyan);
+}
+
+.panel-action-button svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+/* Panel Chip */
+.panel-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px;
+  border-radius: 16px;
+  font-size: 11px;
+  font-weight: 500;
+  border: 1px solid var(--editor-borders);
+  background-color: var(--editor-raised);
+  color: var(--editor-text);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.panel-chip:hover {
+  border-color: var(--editor-accent-cyan);
+  background-color: var(--editor-accent-cyan-bg);
+  color: var(--editor-accent-cyan);
+}
+
+.panel-chip.active {
+  border-color: var(--editor-accent-cyan);
+  background-color: var(--editor-accent-cyan-bg);
+  color: var(--editor-accent-cyan);
+}
+
+/* Panel Chip Grid */
+.panel-chip-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

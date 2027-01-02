@@ -8,6 +8,9 @@ function LayoutContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
 
+  // Check if we're on a specific project editor page (e.g., /editor/[projectId])
+  const isProjectEditorPage = pathname.match(/^\/editor\/[^/]+$/);
+
   const getActiveTab = () => {
     if (pathname === '/dashboard') return 'Dashboard';
     if (pathname.startsWith('/editor')) return 'Animation Editor';
@@ -31,6 +34,11 @@ function LayoutContent({ children }: { children: React.ReactNode }) {
     };
     if (routes[tab]) router.push(routes[tab]);
   };
+
+  // If on project editor page, render children without wrapper
+  if (isProjectEditorPage) {
+    return <>{children}</>;
+  }
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', width: '100%', height: 'calc(100vh - 24px)', background: '#0D1018', borderRadius: 8, overflow: 'hidden', border: '1px solid #222833' }}>

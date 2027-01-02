@@ -24,13 +24,13 @@ export default function RootLayout({ children }: any) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-      style={{ backgroundColor: '#000000' }}
+      className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+      style={{ backgroundColor: '#000000', height: '100%' }}
       suppressHydrationWarning
     >
       <body
-        className="min-h-full flex flex-col"
-        style={{ backgroundColor: '#000000', color: '#ffffff', padding: '12px' }}
+        className="flex flex-col"
+        style={{ backgroundColor: '#000000', color: '#ffffff', padding: '12px', height: '100%', margin: 0 }}
       >
         {children}
       </body>

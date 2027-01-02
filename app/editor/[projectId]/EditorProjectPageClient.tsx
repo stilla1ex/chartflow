@@ -3,6 +3,8 @@
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { projectsService } from '@/src/services/projectsService';
+import { Editor } from '@/src/components/editor-v2/Editor';
+import './editor.css';
 
 export function EditorProjectPageClient({ projectId }: { projectId: string }) {
   const router = useRouter();
@@ -10,6 +12,17 @@ export function EditorProjectPageClient({ projectId }: { projectId: string }) {
   const [error, setError] = useState<string | null>(null);
   const [notFound, setNotFound] = useState(false);
   const [projectTitle, setProjectTitle] = useState<string>('');
+
+  useEffect(() => {
+    // Remove body padding for editor
+    const body = document.body;
+    const originalPadding = body.style.padding;
+    body.style.padding = '0';
+
+    return () => {
+      body.style.padding = originalPadding;
+    };
+  }, []);
 
   useEffect(() => {
     // Validate projectId before making any API calls
@@ -46,24 +59,24 @@ export function EditorProjectPageClient({ projectId }: { projectId: string }) {
 
   if (loading) {
     return (
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', backgroundColor: '#0D1018' }}>
-        <div style={{ color: '#E6E8EB', fontSize: '14px' }}>Loading project...</div>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', backgroundColor: '#0E1013' }}>
+        <div style={{ color: '#E8EAED', fontSize: '14px' }}>Loading project...</div>
       </div>
     );
   }
 
   if (notFound) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100vh', backgroundColor: '#0D1018', gap: '16px' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100vh', backgroundColor: '#0E1013', gap: '16px' }}>
         <div style={{ color: '#EF4444', fontSize: '14px' }}>Project not found</div>
         <button
           onClick={() => router.push('/dashboard')}
           style={{
             padding: '8px 16px',
-            backgroundColor: '#2A313C',
-            border: '1px solid #3A414D',
+            backgroundColor: '#1F2227',
+            border: '1px solid #2A2E35',
             borderRadius: '6px',
-            color: '#E6E8EB',
+            color: '#E8EAED',
             cursor: 'pointer',
             fontSize: '12px',
           }}
@@ -76,17 +89,17 @@ export function EditorProjectPageClient({ projectId }: { projectId: string }) {
 
   if (error) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100vh', backgroundColor: '#0D1018', gap: '16px' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100vh', backgroundColor: '#0E1013', gap: '16px' }}>
         <div style={{ color: '#EF4444', fontSize: '14px' }}>Error: {error}</div>
         <div style={{ display: 'flex', gap: '8px' }}>
           <button
             onClick={() => window.location.reload()}
             style={{
               padding: '8px 16px',
-              backgroundColor: '#2A313C',
-              border: '1px solid #3A414D',
+              backgroundColor: '#1F2227',
+              border: '1px solid #2A2E35',
               borderRadius: '6px',
-              color: '#E6E8EB',
+              color: '#E8EAED',
               cursor: 'pointer',
               fontSize: '12px',
             }}
@@ -97,10 +110,10 @@ export function EditorProjectPageClient({ projectId }: { projectId: string }) {
             onClick={() => router.push('/dashboard')}
             style={{
               padding: '8px 16px',
-              backgroundColor: '#2A313C',
-              border: '1px solid #3A414D',
+              backgroundColor: '#1F2227',
+              border: '1px solid #2A2E35',
               borderRadius: '6px',
-              color: '#E6E8EB',
+              color: '#E8EAED',
               cursor: 'pointer',
               fontSize: '12px',
             }}
@@ -112,24 +125,5 @@ export function EditorProjectPageClient({ projectId }: { projectId: string }) {
     );
   }
 
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100vh', backgroundColor: '#0D1018', gap: '16px' }}>
-      <div style={{ color: '#E6E8EB', fontSize: '18px', fontWeight: 600 }}>{projectTitle}</div>
-      <div style={{ color: '#9AA1AC', fontSize: '14px' }}>Editor is being rebuilt</div>
-      <button
-        onClick={() => router.push('/dashboard')}
-        style={{
-          padding: '8px 16px',
-          backgroundColor: '#2A313C',
-          border: '1px solid #3A414D',
-          borderRadius: '6px',
-          color: '#E6E8EB',
-          cursor: 'pointer',
-          fontSize: '12px',
-        }}
-      >
-        Back to Dashboard
-      </button>
-    </div>
-  );
+  return <Editor projectTitle={projectTitle} />;
 }

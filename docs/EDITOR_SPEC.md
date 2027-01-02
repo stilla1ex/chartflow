@@ -1,72 +1,175 @@
-# ChartFlow Animation Editor Specification
+# ChartFlow Editor Specification
 
-## WHO IT IS FOR
+## SCOPE
 
-A trading educator who wants to turn a chart setup into a short video without video-editing skills. It should feel like TradingView for drawing and Canva for animating.
+- Existing Next.js + TypeScript project. Reuse its styling approach.
+- UI and local interaction only. Do not call save APIs, autosave, change the backend or write to the database. Show the real project title; all other content is sample data in one typed mock file.
+- Own editor header on this page only. Other pages are unchanged.
+- Use the ChartFlow logo. Do not draw window minimize, maximize or close buttons.
 
-## THE SCREEN
+## THEME (define as CSS variables)
 
-- Project bar (title, save status, undo/redo, play, time, Animate all, Preview, Export)
-- Tool sidebar on the left
-- Canvas in the centre
-- Timeline at the bottom
-- No right panel
+**Colors:**
+- App: #0E1013
+- Panels: #17191D
+- Raised: #1F2227
+- Hover: #272B31
+- Borders: #2A2E35
+- Text: #E8EAED
+- Muted: #8A9099
+- Accent teal: #22D3C5
+- Active tool background: rgba(34,211,197,0.12)
+- Text clips: #6D5CE0
+- Selection handles: #8B7CF6
+- Bullish: #26A69A
+- Bearish: #EF4444
 
-## A SESSION, STEP BY STEP
+**Spacing & Style:**
+- Radius: controls 6px, panels 10px
+- Gap between panels: 6px
+- Shadows:
+  - Floating bars: 0 8px 24px rgba(0,0,0,0.45)
+  - Menus: 0 12px 32px rgba(0,0,0,0.55)
+  - Active tool: 0 0 0 1px #22D3C5, 0 0 12px rgba(34,211,197,0.45)
+  - No shadows on docked panels
 
-### 1. Open a project
-I open a project. The saved chart appears complete, in the project's ratio. A new project shows an empty chart with the hint "Add your first candle".
+**Typography:**
+- Font: Inter 12-13px
+- Monospace: JetBrains Mono for timecodes and numbers
+- Icons: Lucide, 16-18px
 
-### 2. Create a candle
-I click Candle. A candle appears after the last one, opening at the previous close, and is selected.
+## LAYOUT (full viewport, no page scroll)
 
-### 3. Shape with the cursor
-I shape it with the cursor: drag the body edges for open and close, wick ends for high and low, or the body to move it. Dragging open past close flips bullish/bearish. The price axis stays still while I drag.
+### 1. HEADER (48px)
+- Logo
+- Menu (includes "Back to Dashboard")
+- File, Edit, Layout, Tools, View, Export menus
+- Centre: "Project title - 9:16 [Saved]"
+- Right: Account chip and teal Export button
 
-### 4. Selection popup
-A small popup opens beside the selected candle without covering it: body and wick colour, wick thickness, opacity, exact OHLC, duplicate, delete, Animate.
+### 2. ICON RAIL (72px)
+Vertical icons with labels:
+- Media
+- Audio
+- Text
+- Stickers
+- Effects
+- Transitions
+- SMC Overlays
+- Filters
+- Candle Builder
+- Library
 
-### 5. Create drawings
-I choose Trendline, Arrow or Zone and drag on the chart. Horizontal line and Text take one click. Path takes several clicks and Enter. A crosshair shows the price and snaps to candle values. The tool then returns to Select.
+Icon above label. Clicking one changes the side panel.
 
-### 6. Edit or delete items
-I click any item to edit it in the popup, move it or resize it. Delete removes it. Escape cancels or closes.
+### 3. SIDE PANEL (300px)
+Scrollable, collapsible, with search and filter.
 
-### 7. Timeline shows items
-Each item appears on the timeline as soon as I add it, in Candles, Drawings or Text rows.
+**Text Panel:**
+- Add Heading, Add Body Text
+- Financial Presets: Liquidity Sweep, Fair Value Gap, Market Structure Shift, Break of Structure, Take Profit, Stop Loss, Order Block, Volume Spike
+- Text Styles: Liquidity Sweep, Trend, Neon Glow, Background Tags, Callout Badges
+- Animations: Typewriter, Fade In, Slide Up, Glitch, Pulse
 
-### 8. Animate individual items
-I click Animate on one item: a candle forms (open, high/low, close), a line draws, a zone extends, an arrow grows, text fades in. I can change duration or remove it.
+**Media Panel:**
+- Import, video clips, candlestick assets
 
-### 9. Animate all at once
-Or I click Animate all: candles play in chart order, and each drawing follows the candle it belongs to. One undo reverses it.
+**Audio Panel:**
+- Music, effects, record voiceover
 
-### 10. Manage animation timing
-I drag clips to change when things happen, and drag their edges to change how long they take. Selecting a clip selects the item, and the reverse.
+**SMC Overlays Panel:**
+- BSL, SSL, Sweep, BOS, CHOCH, MSS, FVG, Order Block, Breaker
 
-### 11. Playback
-I press Play or Space. The video plays from an empty chart, following the timeline. I can pause, scrub, loop and change speed. At the end the full chart stays.
+**Candle Builder Panel:**
+- Single candle, candle group (trend, count, volatility), patterns
 
-### 12. Preview
-Preview shows the video full screen without handles or editor controls. Export comes later; disable it with "Coming soon".
+**Other Panels:**
+- Stickers, Effects, Transitions, Filters, Library: tiles or clean empty state
 
-## IMPORTANT DATA RULE
+### 4. CANVAS (fills remaining space)
+- Dotted background
+- "9:16 Artboard" label
+- Centred chart frame with grid, candles, price axis, FVG zone and labels
+- Zoom, fit and pan controls
 
-Where an item sits on the chart and when it appears in the video are separate. A candle's chart position comes from its order; a drawing's from price and candle position. Timeline start and duration only control animation. Moving a clip must never move anything on the chart. If the current model uses one value for both, tell me your plan before changing it, and make sure existing projects load without loss.
+### 5. FLOATING TOOLBAR
+Vertical, left side of canvas. One button per group, long-press or arrow opens flyout:
 
-## ALWAYS
+- Select (V), Hand (H)
+- Candle (C), candle group
+- Trendline (T), ray, horizontal, vertical, arrow
+- Path/Pen (P), brush
+- Text (X), callout
+- Eraser (E)
+- Rectangle (R), circle
+- Fibonacci, long, short, measure
+- Camera focus, spotlight
+- Comment
+- Zoom (Z)
 
-- Every edit saves to the database automatically and shows the true status.
-- Every edit can be undone; one drag is one undo step.
-- Playing, scrubbing and selecting never change or save the project.
-- Store prices and chart positions, never screen pixels.
-- Items without animation are always visible.
-- No mock data. Unfinished tools are disabled and marked "Coming soon".
+Tooltips show name and shortcut.
 
-## BUILD ORDER
+### 6. CONTEXT BAR
+Floating beside selected object:
+- Font, size, bold, italic, underline, colour, alignment, more, close
+- Lock, duplicate, delete
 
-A. Popup and removal of the right panel
-B. Creating and shaping with the cursor
-C. Timeline
-D. Animation and playback
-E. Preview
+### 7. INSPECTOR (320px)
+Tabs: Video, Audio, SMC & ICT, Animation, Speed
+
+**Content follows selection:**
+- Text: content, font, size, style, colour, letter spacing, line height, glow and glow colour, background badge, animation, duration, position and alignment
+- Candle: OHLC, body and wick colour, wick thickness, opacity, animation
+- Drawing: colour, thickness, opacity, line style, label
+- Nothing selected: canvas ratio, background, grid
+
+### 8. TIMELINE (300px, resizable)
+
+**Toolbar:**
+- Left: select mode, undo, redo, delete, split, adjust, speed, timer
+- Right: record, snap, link, volume, zoom slider
+
+**Ruler:**
+- Draggable teal playhead
+
+**Tracks:**
+- Icon headers with mute/hide/lock buttons
+- Text (purple clips)
+- Overlays (thumbnail clips and add button)
+- Video (candle clip)
+- Audio 1 (waveform with volume points)
+- Audio 2 (voiceover)
+- Selected clip has glowing outline and side handles
+
+## INTERACTION
+
+Rail, tabs, tools, flyouts, menus, sliders, toggles, collapse, selection, clip selection, playhead drag and zoom work locally. Actions not built show "Coming soon". Escape closes menus and flyouts. Selecting on canvas highlights the clip and fills the inspector.
+
+## RESPONSIVE
+
+- **1600px+**: all panels
+- **1280-1599**: side panel 260, inspector 280
+- **1024-1279**: side panel and inspector become slide-over drawers; only one open
+- **768-1023**: rail becomes bottom bar, timeline 220px, header menus collapse into Menu
+- **Below 768**: canvas on top; Tools, Assets, Properties and Timeline as bottom sheets; touch targets 44px
+
+Resize handles for panels on desktop. No horizontal page scroll.
+
+## QUALITY
+
+- Keyboard accessible with visible focus
+- Aria labels on icon buttons
+- No any types
+- Separate components per region
+- Correct English spelling
+
+## PHASES
+
+1. Theme and layout shell
+2. Rail and side panel
+3. Canvas and toolbars
+4. Inspector
+5. Timeline
+6. Responsiveness
+
+After each, run npm run type-check and npm run test, show exit codes and stop for "next".
